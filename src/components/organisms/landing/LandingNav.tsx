@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Menu, Sparkles, X, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Menu, X, CheckCircle2 } from "lucide-react";
+import { BrandMark } from "@/components/atoms/BrandMark";
 import { Button } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/Input";
 import { IconButton } from "@/components/atoms/IconButton";
@@ -68,15 +69,15 @@ export function LandingNav() {
       >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <span className="h-9 w-9 rounded-[11px] bg-gradient-to-br from-accent to-cyan text-white flex items-center justify-center shadow-[0_4px_12px_-4px_rgba(79,70,229,0.55)]">
-              <Sparkles className="h-4.5 w-4.5" />
+            <span className="h-9 w-9 rounded-[10px] bg-ink text-white flex items-center justify-center shrink-0 transition-colors group-hover:bg-accent">
+              <BrandMark className="h-4.5 w-4.5" />
             </span>
-            <div className="leading-tight">
+            <div className="leading-tight flex items-center gap-2.5">
               <span className="text-sm sm:text-base font-semibold tracking-tight text-ink">
                 Sentient Digital
               </span>
-              <span className="hidden sm:inline-block ml-2 rounded-full bg-accent-tint border border-accent-tint-border px-2 py-0.5 text-[10px] font-mono font-medium text-accent-hover">
-                DOC AUTOMATION
+              <span className="hidden sm:inline-block text-[11px] font-mono uppercase tracking-[0.14em] text-muted border-l border-border pl-2.5">
+                Doc Automation
               </span>
             </div>
           </Link>

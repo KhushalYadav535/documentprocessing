@@ -8,7 +8,6 @@ import {
   Landmark,
   Receipt,
   ShieldCheck,
-  Sparkles,
   Truck,
 } from "lucide-react";
 import { useDemoStore } from "@/context/DemoStoreContext";
@@ -212,12 +211,11 @@ function UploadContent() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-ink flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-accent" />
+                <h2 className="text-base font-semibold text-ink">
                   Try a sample document (zero file needed)
                 </h2>
                 <p className="text-xs text-muted mt-0.5">
-                  Click any sample card to launch the 5-stage AI processing animation immediately.
+                  Click any sample card to launch the 5-stage extraction pipeline immediately.
                 </p>
               </div>
               {selectedPreset && (

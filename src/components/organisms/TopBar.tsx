@@ -3,8 +3,9 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, UploadCloud, Sparkles } from "lucide-react";
+import { Search, UploadCloud } from "lucide-react";
 import { useDemoStore } from "@/context/DemoStoreContext";
+import { BrandMark } from "@/components/atoms/BrandMark";
 import { Badge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
 import { Kbd } from "@/components/atoms/Kbd";
@@ -18,8 +19,8 @@ export function TopBar() {
     <header className="sticky top-0 z-20 h-16 bg-surface/85 backdrop-blur-md border-b border-border px-4 sm:px-8 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <Link href="/" className="md:hidden flex items-center gap-2 shrink-0">
-          <span className="h-8 w-8 rounded-[10px] bg-gradient-to-br from-accent to-cyan text-white flex items-center justify-center">
-            <Sparkles className="h-4 w-4" />
+          <span className="h-8 w-8 rounded-[9px] bg-ink text-white flex items-center justify-center">
+            <BrandMark className="h-4 w-4" />
           </span>
         </Link>
         <div className="flex items-center gap-2.5 min-w-0">

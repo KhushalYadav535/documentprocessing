@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { UploadCloud, FileUp, ScanSearch } from "lucide-react";
+import { UploadCloud, FileUp } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/atoms/Button";
 import { cn } from "@/lib/utils";
@@ -42,17 +42,12 @@ export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps
       }}
       whileHover={disabled ? undefined : { y: -2 }}
       className={cn(
-        "group relative rounded-[var(--sd-radius-card)] border-2 border-dashed p-8 sm:p-12 text-center transition-all duration-200 bg-surface overflow-hidden",
+        "group relative rounded-[var(--sd-radius-card)] border border-dashed p-8 sm:p-12 text-center transition-all duration-200 bg-surface",
         dragging
-          ? "border-accent bg-accent-tint/50 shadow-[var(--sd-shadow-card-hover)]"
-          : "border-border-strong hover:border-accent/60 shadow-[var(--sd-shadow-card)]"
+          ? "border-accent bg-accent-tint/35 shadow-[var(--sd-shadow-card-hover)]"
+          : "border-border-strong hover:border-ink/45 shadow-[var(--sd-shadow-card)]"
       )}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-accent-tint/35 via-transparent to-cyan-tint/30 opacity-70"
-      />
-
       <input
         ref={inputRef}
         type="file"
@@ -65,56 +60,32 @@ export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps
         }}
       />
 
-      <div className="relative z-10">
-        <div className="relative mx-auto h-16 w-16 flex items-center justify-center">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "absolute inset-0 rounded-2xl border border-accent-tint-border transition-transform duration-300",
-              dragging ? "scale-125 bg-accent-tint/70" : "group-hover:scale-110 bg-accent-tint/50"
-            )}
-          />
-          <span className="relative h-14 w-14 rounded-2xl bg-surface border border-accent-tint-border flex items-center justify-center text-accent shadow-xs">
-            <UploadCloud className="h-7 w-7" />
-          </span>
-        </div>
+      <div className="mx-auto h-12 w-12 rounded-[12px] bg-surface-subtle border border-border flex items-center justify-center text-ink">
+        <UploadCloud className="h-6 w-6" />
+      </div>
 
-        <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent-tint border border-accent-tint-border px-3 py-0.5 text-[11px] font-mono font-medium text-accent-hover">
-          <ScanSearch className="h-3.5 w-3.5" />
-          Real Browser PDF &amp; OCR Scanner Active
-        </div>
+      <p className="mt-4 text-[11px] font-mono uppercase tracking-[0.16em] text-muted">
+        Local Browser PDF &amp; OCR Scanner
+      </p>
+      <h3 className="mt-1.5 text-lg sm:text-xl font-semibold text-ink tracking-tight">
+        Drop any real PDF, JPG, PNG, or TXT document
+      </h3>
+      <p className="mt-1.5 text-sm text-muted max-w-lg mx-auto leading-relaxed">
+        Files are scanned locally in your browser — extracting invoice numbers, GSTINs, PANs, dates, line items, and totals without transmitting files to any server.
+      </p>
 
-        <h3 className="mt-3 text-lg sm:text-xl font-semibold text-ink">
-          Drop any real PDF, JPG, PNG, or TXT document
-        </h3>
-        <p className="mt-1.5 text-sm text-muted max-w-lg mx-auto leading-relaxed">
-          Your file is parsed locally in your browser — we extract real invoice numbers, GSTINs, PANs, dates, line items, and totals directly from your document without uploading to any server.
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            magnetic
-            disabled={disabled}
-            onClick={() => inputRef.current?.click()}
-            leftIcon={<FileUp className="h-4 w-4" />}
-          >
-            Choose PDF or Image to Scan
-          </Button>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          {["Real PDF Text + Preview", "Browser OCR (JPG/PNG)", "GSTIN & PAN Regex", "Zero Server Upload"].map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full border border-border bg-surface/90 px-2.5 py-0.5 text-[11px] font-medium text-muted"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          magnetic
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+          leftIcon={<FileUp className="h-4 w-4" />}
+        >
+          Choose PDF or Image to Scan
+        </Button>
       </div>
     </motion.div>
   );

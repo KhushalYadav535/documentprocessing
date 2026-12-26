@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Html, Line, RoundedBox } from "@react-three/drei";
+import { Float, Line, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { tokens } from "@/lib/tokens";
 import { useIsClient } from "@/lib/useMediaHooks";
@@ -25,73 +25,63 @@ function createDocumentCanvasTexture(spec: SheetSpec): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
   if (!ctx) return new THREE.CanvasTexture(canvas);
 
-  // Paper background
   ctx.fillStyle = tokens.colors.surface;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle top bar
-  ctx.fillStyle = spec.accentColor;
-  ctx.fillRect(0, 0, canvas.width, 14);
+  // Clean hairline inner frame
+  ctx.strokeStyle = tokens.colors.borderStrong;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
 
-  // Subtle inner card border
-  ctx.strokeStyle = tokens.colors.border;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(14, 24, canvas.width - 28, canvas.height - 38);
-
-  // Badge
-  ctx.fillStyle = tokens.colors.accentTint;
-  ctx.fillRect(36, 48, 176, 30);
+  // Top Swiss editorial index line
   ctx.fillStyle = spec.accentColor;
-  ctx.font = "bold 15px monospace";
-  ctx.fillText(spec.badge, 48, 68);
+  ctx.fillRect(38, 42, 28, 3);
+  ctx.fillStyle = tokens.colors.muted;
+  ctx.font = "600 13px monospace";
+  ctx.fillText(spec.badge, 76, 48);
 
   // Title & subtitle
   ctx.fillStyle = tokens.colors.ink;
-  ctx.font = "bold 26px sans-serif";
-  ctx.fillText(spec.title, 36, 118);
+  ctx.font = "600 25px sans-serif";
+  ctx.fillText(spec.title, 38, 96);
 
   ctx.fillStyle = tokens.colors.muted;
-  ctx.font = "16px monospace";
-  ctx.fillText(spec.subtitle, 36, 148);
+  ctx.font = "14px monospace";
+  ctx.fillText(spec.subtitle, 38, 124);
 
-  // Divider
   ctx.fillStyle = tokens.colors.border;
-  ctx.fillRect(36, 174, canvas.width - 72, 2);
+  ctx.fillRect(38, 148, canvas.width - 76, 1.5);
 
-  // Extracted key-value rows
-  let y = 218;
+  let y = 192;
   spec.rows.forEach(([k, v]) => {
-    ctx.fillStyle = tokens.colors.surfaceSubtle;
-    ctx.fillRect(36, y - 24, canvas.width - 72, 54);
-    ctx.strokeStyle = tokens.colors.border;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(36, y - 24, canvas.width - 72, 54);
-
     ctx.fillStyle = tokens.colors.muted;
-    ctx.font = "13px sans-serif";
-    ctx.fillText(k.toUpperCase(), 52, y - 4);
+    ctx.font = "500 12px monospace";
+    ctx.fillText(k.toUpperCase(), 38, y - 6);
 
     ctx.fillStyle = tokens.colors.ink;
-    ctx.font = "bold 18px monospace";
-    ctx.fillText(v, 52, y + 19);
+    ctx.font = "600 18px monospace";
+    ctx.fillText(v, 38, y + 20);
 
-    y += 72;
+    ctx.fillStyle = tokens.colors.border;
+    ctx.fillRect(38, y + 36, canvas.width - 76, 1);
+
+    y += 74;
   });
 
-  // Total highlight box
-  ctx.fillStyle = tokens.colors.accentTint;
-  ctx.fillRect(36, 530, canvas.width - 72, 84);
-  ctx.strokeStyle = tokens.colors.accentTintBorder;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(36, 530, canvas.width - 72, 84);
+  // Footer total block
+  ctx.fillStyle = tokens.colors.surfaceSubtle;
+  ctx.fillRect(38, 526, canvas.width - 76, 86);
+  ctx.strokeStyle = tokens.colors.borderStrong;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(38, 526, canvas.width - 76, 86);
 
-  ctx.fillStyle = tokens.colors.accentHover;
-  ctx.font = "bold 14px sans-serif";
-  ctx.fillText(spec.totalLabel, 54, 560);
+  ctx.fillStyle = tokens.colors.muted;
+  ctx.font = "600 12px monospace";
+  ctx.fillText(spec.totalLabel, 56, 558);
 
   ctx.fillStyle = tokens.colors.ink;
-  ctx.font = "bold 30px monospace";
-  ctx.fillText(spec.totalValue, 54, 596);
+  ctx.font = "700 30px monospace";
+  ctx.fillText(spec.totalValue, 56, 594);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
@@ -99,34 +89,87 @@ function createDocumentCanvasTexture(spec: SheetSpec): THREE.CanvasTexture {
   return texture;
 }
 
-const ORBIT_CHIPS = [
+function createPlaqueTexture(
+  label: string,
+  value: string,
+  tag: string,
+  accentHex: string
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 440;
+  canvas.height = 176;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  ctx.fillStyle = tokens.colors.surface;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle architectural border
+  ctx.strokeStyle = tokens.colors.borderStrong;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+  // Left accent hairline
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(24, 34, 6, 108);
+
+  // Label
+  ctx.fillStyle = tokens.colors.muted;
+  ctx.font = "600 18px monospace";
+  ctx.fillText(label.toUpperCase(), 48, 62);
+
+  // Tag top right
+  ctx.fillStyle = accentHex;
+  ctx.font = "600 18px monospace";
+  ctx.fillText(tag, 336, 62);
+
+  // Primary value
+  ctx.fillStyle = tokens.colors.ink;
+  ctx.font = "700 28px monospace";
+  ctx.fillText(value, 48, 122);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const PLAQUE_SPECS = [
   {
     label: "Invoice No",
     value: "ST/26-27/0418",
-    pos: [-2.15, 0.92, 0.55] as [number, number, number],
-    anchor: [-0.75, 0.55, 0.08] as [number, number, number],
-    badge: "99%",
+    tag: "99%",
+    accent: tokens.colors.accent,
+    pos: [-1.42, 0.86, 0.44] as [number, number, number],
+    anchor: [-0.72, 0.56, 0.05] as [number, number, number],
+    rot: [0.02, 0.14, 0.0] as [number, number, number],
   },
   {
-    label: "GSTIN Verified",
+    label: "Supplier GSTIN",
     value: "23AAKCS4821F1Z5",
-    pos: [2.12, 0.72, 0.62] as [number, number, number],
-    anchor: [0.75, 0.35, 0.08] as [number, number, number],
-    badge: "PASS",
+    tag: "PASS",
+    accent: tokens.colors.success,
+    pos: [1.42, 0.68, 0.48] as [number, number, number],
+    anchor: [0.72, 0.36, 0.05] as [number, number, number],
+    rot: [0.02, -0.14, 0.0] as [number, number, number],
   },
   {
     label: "Grand Total",
-    value: "₹1,24,500",
-    pos: [-2.05, -0.82, 0.65] as [number, number, number],
-    anchor: [-0.65, -0.78, 0.08] as [number, number, number],
-    badge: "97%",
+    value: "INR 1,24,500",
+    tag: "98%",
+    accent: tokens.colors.cyan,
+    pos: [-1.36, -0.78, 0.48] as [number, number, number],
+    anchor: [-0.66, -0.68, 0.05] as [number, number, number],
+    rot: [-0.03, 0.12, 0.0] as [number, number, number],
   },
   {
-    label: "Confidence Score",
-    value: "98.2% · 3.1s",
-    pos: [1.98, -0.88, 0.55] as [number, number, number],
-    anchor: [0.65, -0.58, 0.08] as [number, number, number],
-    badge: "AI OCR",
+    label: "Pipeline Latency",
+    value: "3.1s · VERIFIED",
+    tag: "OCR",
+    accent: tokens.colors.ink,
+    pos: [1.38, -0.84, 0.44] as [number, number, number],
+    anchor: [0.66, -0.56, 0.05] as [number, number, number],
+    rot: [-0.03, -0.12, 0.0] as [number, number, number],
   },
 ];
 
@@ -145,48 +188,52 @@ function DocumentCluster({
   const textures = useMemo(() => {
     const mainTex = createDocumentCanvasTexture({
       title: "Sharma Traders Pvt Ltd",
-      subtitle: "TAX INVOICE · ST/26-27/0418",
-      badge: "GST TAX INVOICE",
+      subtitle: "TAX INVOICE  ·  ST/26-27/0418",
+      badge: "01 / TAX INVOICE",
       rows: [
         ["Supplier GSTIN", "23AAKCS4821F1Z5"],
         ["Taxable Value", "₹1,05,508"],
         ["CGST (9%) + SGST (9%)", "₹18,992"],
-        ["Validation Status", "Checksum & Totals Verified ✓"],
+        ["Checksum Status", "RECONCILED  ·  PASS"],
       ],
-      totalLabel: "EXTRACTED GRAND TOTAL",
+      totalLabel: "GRAND TOTAL (INR)",
       totalValue: "₹1,24,500",
       accentColor: tokens.colors.accent,
     });
 
     const kycTex = createDocumentCanvasTexture({
       title: "Rohan A. Kulkarni",
-      subtitle: "MASKED UIDAI KYC RECORD",
-      badge: "KYC / IDENTITY",
+      subtitle: "IDENTITY VERIFICATION",
+      badge: "02 / KYC RECORD",
       rows: [
-        ["Masked ID Number", "XXXX-XXXX-4821"],
+        ["Masked ID", "XXXX-XXXX-4821"],
         ["Linked PAN", "BLDPK7419M"],
-        ["City / PIN", "Kothrud, Pune 411038"],
+        ["Location", "Pune, MH 411038"],
       ],
-      totalLabel: "COMPLIANCE STATUS",
-      totalValue: "MASKED · SAFE",
+      totalLabel: "PRIVACY POLICY",
+      totalValue: "UIDAI MASKED",
       accentColor: tokens.colors.success,
     });
 
     const poTex = createDocumentCanvasTexture({
       title: "Mehta Logistics",
-      subtitle: "PURCHASE ORDER · PO-9821",
-      badge: "PURCHASE ORDER",
+      subtitle: "PURCHASE ORDER  ·  PO-9821",
+      badge: "03 / PURCHASE ORDER",
       rows: [
         ["Vendor GSTIN", "27AABCM9124K1Z2"],
-        ["Delivery Target", "08 Jan 2027 · Thane"],
-        ["Payment Terms", "Net 30 Days"],
+        ["Delivery Date", "08 Jan 2027"],
+        ["Terms", "Net 30 Days"],
       ],
-      totalLabel: "PO CONTRACT VALUE",
+      totalLabel: "CONTRACT VALUE",
       totalValue: "₹2,84,000",
       accentColor: tokens.colors.cyan,
     });
 
-    return { mainTex, kycTex, poTex };
+    const plaqueTexs = PLAQUE_SPECS.map((p) =>
+      createPlaqueTexture(p.label, p.value, p.tag, p.accent)
+    );
+
+    return { mainTex, kycTex, poTex, plaqueTexs };
   }, []);
 
   useEffect(() => {
@@ -194,6 +241,7 @@ function DocumentCluster({
       textures.mainTex.dispose();
       textures.kycTex.dispose();
       textures.poTex.dispose();
+      textures.plaqueTexs.forEach((t) => t.dispose());
     };
   }, [textures]);
 
@@ -202,9 +250,8 @@ function DocumentCluster({
     const scrollP = scrollProgressRef.current;
 
     if (clusterRef.current) {
-      // Smooth cursor parallax capped within ~6 degrees (0.105 rad) per PRD §11.1
-      const targetRotY = mouseRef.current.x * 0.105;
-      const targetRotX = -mouseRef.current.y * 0.085 - scrollP * 0.25;
+      const targetRotY = mouseRef.current.x * 0.095;
+      const targetRotX = -mouseRef.current.y * 0.075 - scrollP * 0.22;
       clusterRef.current.rotation.y = THREE.MathUtils.lerp(
         clusterRef.current.rotation.y,
         targetRotY,
@@ -217,131 +264,120 @@ function DocumentCluster({
       );
       clusterRef.current.position.y = THREE.MathUtils.lerp(
         clusterRef.current.position.y,
-        -scrollP * 0.6,
+        -scrollP * 0.45,
         0.08
       );
     }
 
-    // Sweeping AI optical scanner beam across central document
     if (scanBeamRef.current) {
-      scanBeamRef.current.position.y = Math.sin(t * 1.45) * 1.05;
+      scanBeamRef.current.position.y = Math.sin(t * 1.35) * 0.96;
     }
 
-    // Secondary sheets drift subtly apart as user scrolls down
     if (leftSheetRef.current) {
       leftSheetRef.current.position.x = THREE.MathUtils.lerp(
         leftSheetRef.current.position.x,
-        -1.55 - scrollP * 1.1,
+        -1.14 - scrollP * 0.65,
         0.08
       );
     }
     if (rightSheetRef.current) {
       rightSheetRef.current.position.x = THREE.MathUtils.lerp(
         rightSheetRef.current.position.x,
-        1.58 + scrollP * 1.1,
+        1.16 + scrollP * 0.65,
         0.08
       );
     }
   });
 
   return (
-    <group ref={clusterRef} position={[0, 0.05, 0]}>
-      {/* Central Transforming Tax Invoice Sheet */}
-      <Float speed={1.6} rotationIntensity={0.08} floatIntensity={0.28}>
+    <group ref={clusterRef} position={[0, 0.04, 0]}>
+      {/* Central Tax Invoice Sheet */}
+      <Float speed={1.5} rotationIntensity={0.05} floatIntensity={0.22}>
         <group>
-          <RoundedBox args={[2.1, 2.7, 0.05]} radius={0.06} smoothness={4}>
+          <RoundedBox args={[1.86, 2.4, 0.045]} radius={0.045} smoothness={4}>
             <meshStandardMaterial
               color={tokens.colors.paperEdge}
-              roughness={0.45}
+              roughness={0.5}
               metalness={0.04}
             />
           </RoundedBox>
-          <mesh position={[0, 0, 0.028]}>
-            <planeGeometry args={[2.02, 2.6]} />
+          <mesh position={[0, 0, 0.025]}>
+            <planeGeometry args={[1.78, 2.31]} />
             <meshBasicMaterial map={textures.mainTex} toneMapped={false} />
           </mesh>
 
-          {/* Sweeping AI Laser Scan Bar */}
-          <mesh ref={scanBeamRef} position={[0, 0, 0.055]}>
-            <planeGeometry args={[2.18, 0.08]} />
+          {/* Subtle Precision Laser Scan Line */}
+          <mesh ref={scanBeamRef} position={[0, 0, 0.045]}>
+            <planeGeometry args={[1.9, 0.032]} />
             <meshBasicMaterial
-              color={tokens.colors.cyan}
+              color={tokens.colors.accent}
               transparent
-              opacity={0.42}
+              opacity={0.48}
               depthWrite={false}
             />
           </mesh>
         </group>
       </Float>
 
-      {/* Left Floating Secondary Sheet (KYC) */}
+      {/* Left Floating Sheet (KYC) */}
       <group
         ref={leftSheetRef}
-        position={[-1.55, -0.25, -0.85]}
-        rotation={[0.08, 0.34, 0.08]}
+        position={[-1.14, -0.18, -0.78]}
+        rotation={[0.06, 0.28, 0.06]}
       >
-        <Float speed={1.25} rotationIntensity={0.12} floatIntensity={0.32}>
-          <RoundedBox args={[1.55, 2.0, 0.04]} radius={0.05} smoothness={4}>
-            <meshStandardMaterial color={tokens.colors.border} roughness={0.5} />
+        <Float speed={1.2} rotationIntensity={0.08} floatIntensity={0.24}>
+          <RoundedBox args={[1.38, 1.78, 0.035]} radius={0.04} smoothness={4}>
+            <meshStandardMaterial color={tokens.colors.border} roughness={0.55} />
           </RoundedBox>
-          <mesh position={[0, 0, 0.024]}>
-            <planeGeometry args={[1.48, 1.92]} />
+          <mesh position={[0, 0, 0.02]}>
+            <planeGeometry args={[1.32, 1.71]} />
             <meshBasicMaterial map={textures.kycTex} toneMapped={false} />
           </mesh>
         </Float>
       </group>
 
-      {/* Right Floating Secondary Sheet (PO) */}
+      {/* Right Floating Sheet (PO) */}
       <group
         ref={rightSheetRef}
-        position={[1.58, 0.25, -0.92]}
-        rotation={[-0.06, -0.32, -0.07]}
+        position={[1.16, 0.16, -0.82]}
+        rotation={[-0.05, -0.28, -0.05]}
       >
-        <Float speed={1.35} rotationIntensity={0.12} floatIntensity={0.32}>
-          <RoundedBox args={[1.55, 2.0, 0.04]} radius={0.05} smoothness={4}>
-            <meshStandardMaterial color={tokens.colors.border} roughness={0.5} />
+        <Float speed={1.25} rotationIntensity={0.08} floatIntensity={0.24}>
+          <RoundedBox args={[1.38, 1.78, 0.035]} radius={0.04} smoothness={4}>
+            <meshStandardMaterial color={tokens.colors.border} roughness={0.55} />
           </RoundedBox>
-          <mesh position={[0, 0, 0.024]}>
-            <planeGeometry args={[1.48, 1.92]} />
+          <mesh position={[0, 0, 0.02]}>
+            <planeGeometry args={[1.32, 1.71]} />
             <meshBasicMaterial map={textures.poTex} toneMapped={false} />
           </mesh>
         </Float>
       </group>
 
-      {/* Orbiting Extracted-Field Glassmorphism Chips + Connecting Beams */}
-      {ORBIT_CHIPS.map((chip, idx) => (
-        <group key={chip.label}>
+      {/* Crisp 3D Extracted-Data Plaques (Pure WebGL — Zero DOM Clipping) */}
+      {PLAQUE_SPECS.map((plaque, idx) => (
+        <group key={plaque.label}>
           <Line
-            points={[chip.anchor, chip.pos]}
-            color={idx % 2 === 0 ? tokens.colors.accent : tokens.colors.cyan}
-            lineWidth={1.2}
+            points={[plaque.anchor, plaque.pos]}
+            color={tokens.colors.borderStrong}
+            lineWidth={1}
             transparent
-            opacity={0.42}
+            opacity={0.75}
             dashed
-            dashSize={0.09}
-            gapSize={0.06}
+            dashSize={0.07}
+            gapSize={0.05}
           />
-          <Float speed={1.8 + idx * 0.2} floatIntensity={0.2} rotationIntensity={0}>
-            <group position={chip.pos}>
-              <Html center transform={false}>
-                <div
-                  className={`pointer-events-none select-none rounded-[14px] border border-border-strong bg-surface/92 backdrop-blur-md px-3 py-2 shadow-[var(--sd-shadow-float)] min-w-[148px] ${
-                    idx >= 2 ? "hidden sm:block" : ""
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted">
-                      {chip.label}
-                    </span>
-                    <span className="rounded-full bg-accent-tint px-1.5 py-0.5 text-[9px] font-mono font-semibold text-accent-hover">
-                      {chip.badge}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs font-mono font-semibold text-ink whitespace-nowrap">
-                    {chip.value}
-                  </p>
-                </div>
-              </Html>
+          <Float speed={1.6 + idx * 0.15} floatIntensity={0.14} rotationIntensity={0.03}>
+            <group position={plaque.pos} rotation={plaque.rot}>
+              <RoundedBox args={[1.12, 0.45, 0.028]} radius={0.025} smoothness={3}>
+                <meshStandardMaterial color={tokens.colors.border} roughness={0.4} />
+              </RoundedBox>
+              <mesh position={[0, 0, 0.016]}>
+                <planeGeometry args={[1.09, 0.43]} />
+                <meshBasicMaterial
+                  map={textures.plaqueTexs[idx]}
+                  toneMapped={false}
+                />
+              </mesh>
             </group>
           </Float>
         </group>
@@ -393,17 +429,21 @@ export function Hero3DCanvas() {
 
   const fallback = (
     <div className="h-full w-full flex items-center justify-center p-4">
-      <div className="w-full max-w-[360px] rounded-[var(--sd-radius-card)] bg-surface border border-border-strong p-6 shadow-[var(--sd-shadow-paper)] space-y-3">
+      <div className="w-full max-w-[360px] rounded-[var(--sd-radius-card)] bg-surface border border-border-strong p-6 shadow-[var(--sd-shadow-paper)] space-y-4">
         <div className="flex items-center justify-between border-b border-border pb-3">
-          <span className="text-xs font-mono font-semibold text-accent">GST TAX INVOICE</span>
-          <span className="rounded-full bg-success-tint px-2.5 py-0.5 text-[11px] font-medium text-success-ink">
-            98% Confidence
+          <span className="text-[11px] font-mono uppercase tracking-wider text-muted">
+            01 / TAX INVOICE
+          </span>
+          <span className="text-[11px] font-mono font-semibold text-success-ink">
+            98% CONF
           </span>
         </div>
-        <p className="text-sm font-semibold text-ink">Sharma Traders Pvt Ltd</p>
-        <p className="text-xs font-mono text-muted">GSTIN: 23AAKCS4821F1Z5</p>
-        <div className="rounded-[10px] bg-accent-tint/60 border border-accent-tint-border p-3 flex items-center justify-between">
-          <span className="text-xs font-medium text-accent-hover">Grand Total</span>
+        <div>
+          <p className="text-base font-semibold text-ink">Sharma Traders Pvt Ltd</p>
+          <p className="mt-1 text-xs font-mono text-muted">GSTIN: 23AAKCS4821F1Z5</p>
+        </div>
+        <div className="rounded-[12px] bg-surface-subtle border border-border p-3.5 flex items-center justify-between">
+          <span className="text-xs font-mono text-muted">GRAND TOTAL</span>
           <span className="text-base font-mono font-bold text-ink">₹1,24,500</span>
         </div>
       </div>
@@ -415,7 +455,7 @@ export function Hero3DCanvas() {
       ref={wrapperRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative h-[340px] sm:h-[460px] lg:h-[540px] w-full"
+      className="relative h-[360px] sm:h-[460px] lg:h-[540px] w-full"
     >
       {webglOk === false ? (
         fallback
@@ -423,14 +463,14 @@ export function Hero3DCanvas() {
         <WebGLErrorBoundary fallback={fallback}>
           <Canvas
             dpr={[1, 1.75]}
-            camera={{ position: [0, 0, 5.2], fov: 42 }}
+            camera={{ position: [0, 0, 6.8], fov: 36 }}
             frameloop={inView ? "always" : "demand"}
             gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
             className="h-full w-full"
           >
-            <ambientLight intensity={1.35} />
-            <directionalLight position={[4, 6, 5]} intensity={1.2} />
-            <directionalLight position={[-4, -2, 3]} intensity={0.45} color={tokens.colors.auroraCyan} />
+            <ambientLight intensity={1.45} />
+            <directionalLight position={[4, 6, 5]} intensity={1.15} />
+            <directionalLight position={[-4, -2, 3]} intensity={0.4} color={tokens.colors.auroraCyan} />
             <DocumentCluster
               mouseRef={mouseRef}
               scrollProgressRef={scrollProgressRef}

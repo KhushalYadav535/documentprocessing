@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useDemoStore } from "@/context/DemoStoreContext";
 import { SEARCH_PRESETS, searchDocuments } from "@/lib/search";
 import { DocumentStatus } from "@/lib/types";
@@ -46,8 +46,8 @@ export default function SearchPage() {
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted inline-flex items-center gap-1 mr-1">
-              <Sparkles className="h-3.5 w-3.5 text-accent" /> Presets:
+            <span className="text-xs font-mono uppercase tracking-wider text-muted mr-1">
+              Presets:
             </span>
             {SEARCH_PRESETS.map((preset) => (
               <Chip

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Clock, Sparkles } from "lucide-react";
+import { Clock, Cpu } from "lucide-react";
 import { DocumentRecord } from "@/lib/types";
 import { FieldRow } from "@/components/molecules/FieldRow";
 
@@ -22,10 +22,9 @@ export function FieldsPanel({
 }: FieldsPanelProps) {
   return (
     <div className="rounded-[var(--sd-radius-card)] bg-surface border border-border p-5 shadow-[var(--sd-shadow-card)] space-y-4">
-      {/* Speed & time comparison callout (PRD §6) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-accent-tint/60 border border-accent-tint-border px-3.5 py-2.5">
-        <span className="inline-flex items-center gap-2 text-xs font-medium text-accent-hover">
-          <Sparkles className="h-4 w-4 shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-surface-subtle border border-border px-3.5 py-2.5">
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-ink">
+          <Cpu className="h-4 w-4 text-accent shrink-0" />
           Processed in <strong className="font-mono">{document.processingSeconds}s</strong>
         </span>
         <span className="inline-flex items-center gap-1.5 text-xs text-muted">

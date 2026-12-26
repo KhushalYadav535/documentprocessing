@@ -20,9 +20,9 @@ export interface ButtonProps extends Omit<HTMLMotionProps<"button">, "children">
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent text-white hover:bg-accent-hover shadow-[0_1px_2px_rgba(16,24,40,0.08),0_6px_16px_-6px_rgba(79,70,229,0.55)] border border-transparent",
+    "bg-ink text-white hover:bg-accent shadow-[0_1px_2px_rgba(16,24,40,0.12)] border border-transparent",
   secondary:
-    "bg-surface text-ink hover:bg-surface-hover border border-border-strong shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
+    "bg-surface text-ink hover:bg-surface-subtle border border-border-strong shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
   ghost:
     "bg-transparent text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent",
   danger:

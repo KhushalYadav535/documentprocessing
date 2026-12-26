@@ -42,10 +42,10 @@ export function FaqAccordion() {
     >
       <div className="max-w-[920px] mx-auto px-4 sm:px-8">
         <div className="text-center mb-12">
-          <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-accent">
+          <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-muted">
             05 — Frequently Asked Questions
           </p>
-          <h2 className="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
             Questions enterprise teams ask{" "}
             <span className="font-serif italic font-normal text-accent">
               before pilot

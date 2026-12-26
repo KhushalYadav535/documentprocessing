@@ -12,11 +12,11 @@ import { TiltSpotlightCard } from "./TiltSpotlightCard";
 export function FeatureSplits() {
   return (
     <section className="py-24 sm:py-32 max-w-[1280px] mx-auto px-4 sm:px-8 space-y-24 sm:space-y-32">
-      <div className="max-w-2xl">
-        <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-accent">
-          03 — Built for real operations
+      <div className="max-w-2xl pb-6 border-b border-border">
+        <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-muted">
+          03 — Built for Operations
         </p>
-        <h2 className="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+        <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
           Every workflow tuned for{" "}
           <span className="font-serif italic font-normal text-accent">
             zero blind spots

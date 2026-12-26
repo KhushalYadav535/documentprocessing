@@ -8,16 +8,16 @@ const STEPS = [
   {
     num: "01",
     title: "Upload or ingest",
-    desc: "Drop PDFs, smartphone scans, or connect email/S3 mailboxes. Zero template pre-training required.",
+    desc: "Drop real PDFs, photos, or connect email/S3 mailboxes. Zero template pre-training required.",
     icon: UploadCloud,
-    tag: "PDF · JPG · PNG",
+    tag: "PDF · JPG · PNG · TXT",
   },
   {
     num: "02",
-    title: "AI reads layout (OCR)",
-    desc: "Multi-layer optical engine parses rotated scans, rubber stamps, and Indian GST table grids.",
+    title: "Optical engine reads",
+    desc: "Multi-layer parser reconstructs text rows, rotated scans, rubber stamps, and GST table grids.",
     icon: ScanLine,
-    tag: "300 DPI VISION",
+    tag: "300 DPI + PDF.JS",
   },
   {
     num: "03",
@@ -29,7 +29,7 @@ const STEPS = [
   {
     num: "04",
     title: "Approve & export",
-    desc: "Review flagged fields inline, approve in one click, and push clean JSON or CSV into Tally, SAP, or Zoho.",
+    desc: "Review flagged fields inline, approve in one click, and push clean JSON or CSV into Tally or SAP.",
     icon: CheckCircle2,
     tag: "JSON · CSV · AUDIT",
   },
@@ -49,28 +49,26 @@ export function HowItWorksSection() {
       ref={sectionRef}
       className="py-24 sm:py-32 max-w-[1280px] mx-auto px-4 sm:px-8"
     >
-      <div className="max-w-2xl mb-14">
-        <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-accent">
-          01 — How it works
+      <div className="max-w-2xl mb-14 pb-6 border-b border-border">
+        <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-muted mb-3">
+          01 — Architecture
         </p>
-        <h2 className="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-          From raw paperwork to{" "}
+        <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+          Four deterministic stages from{" "}
           <span className="font-serif italic font-normal text-accent">
-            audit-ready
-          </span>{" "}
-          records in four steps
+            document to ledger
+          </span>
         </h2>
       </div>
 
-      {/* Scroll-drawn connecting progress rail (desktop) */}
       <div className="relative">
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute top-11 left-[12%] right-[12%] h-[2px] bg-border overflow-hidden rounded-full"
+          className="hidden lg:block absolute top-11 left-[12%] right-[12%] h-[1.5px] bg-border overflow-hidden"
         >
           <motion.div
             style={{ scaleX: lineScaleX, transformOrigin: "left" }}
-            className="h-full w-full bg-gradient-to-r from-accent via-cyan to-success"
+            className="h-full w-full bg-ink"
           />
         </div>
 
@@ -80,24 +78,17 @@ export function HowItWorksSection() {
             return (
               <motion.div
                 key={step.num}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ y: -3 }}
-                className="relative rounded-[var(--sd-radius-card)] bg-surface border border-border p-6 shadow-[var(--sd-shadow-card)] hover:shadow-[var(--sd-shadow-card-hover)] transition-shadow"
+                transition={{ duration: 0.45, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                className="relative rounded-[var(--sd-radius-card)] bg-surface border border-border p-6 hover:border-border-strong transition-colors"
               >
-                <div className="flex items-center justify-between gap-2 mb-5">
-                  <motion.div
-                    initial={{ scale: 0.85 }}
-                    whileInView={{ scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ type: "spring", stiffness: 360, damping: 20, delay: idx * 0.08 }}
-                    className="relative h-11 w-11 rounded-[14px] bg-accent-tint border border-accent-tint-border text-accent flex items-center justify-center"
-                  >
-                    <Icon className="h-5 w-5" />
-                  </motion.div>
-                  <span className="font-mono text-xs font-semibold text-muted-light">
+                <div className="flex items-center justify-between gap-2 mb-6">
+                  <span className="h-10 w-10 rounded-[10px] bg-surface-subtle border border-border text-ink flex items-center justify-center">
+                    <Icon className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-mono text-xs text-muted">
                     {step.num}
                   </span>
                 </div>
@@ -105,8 +96,8 @@ export function HowItWorksSection() {
                 <h3 className="text-base font-semibold text-ink">{step.title}</h3>
                 <p className="mt-2 text-sm text-muted leading-relaxed">{step.desc}</p>
 
-                <div className="mt-5 pt-3 border-t border-border">
-                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-accent-hover">
+                <div className="mt-6 pt-3.5 border-t border-border">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-muted">
                     {step.tag}
                   </span>
                 </div>

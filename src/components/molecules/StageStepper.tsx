@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Check, Sparkles } from "lucide-react";
+import { Check, ScanLine } from "lucide-react";
 import { ProgressBar } from "@/components/atoms/ProgressBar";
 import { Spinner } from "@/components/atoms/Spinner";
 import { cn } from "@/lib/utils";
@@ -36,8 +36,8 @@ export function StageStepper({ currentStageIndex, fileName }: StageStepperProps)
     <div className="rounded-[var(--sd-radius-card)] border border-border bg-surface p-6 sm:p-8 shadow-[var(--sd-shadow-card)] max-w-2xl mx-auto">
       <div className="flex items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="h-9 w-9 rounded-xl bg-accent-tint text-accent flex items-center justify-center shrink-0">
-            <Sparkles className="h-4.5 w-4.5" />
+          <span className="h-9 w-9 rounded-[10px] bg-surface-subtle border border-border text-ink flex items-center justify-center shrink-0">
+            <ScanLine className="h-4.5 w-4.5" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink truncate">{fileName}</p>

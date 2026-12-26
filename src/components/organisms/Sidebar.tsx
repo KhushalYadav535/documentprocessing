@@ -11,10 +11,10 @@ import {
   PanelLeftOpen,
   Search,
   Settings,
-  Sparkles,
   UploadCloud,
   ArrowUpRight,
 } from "lucide-react";
+import { BrandMark } from "@/components/atoms/BrandMark";
 import { useDemoStore } from "@/context/DemoStoreContext";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/atoms/IconButton";
@@ -48,15 +48,15 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         {/* Brand Header */}
         <div className="h-16 px-4 flex items-center justify-between border-b border-border">
           <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-            <span className="h-9 w-9 rounded-[11px] bg-gradient-to-br from-accent to-cyan text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_-4px_rgba(79,70,229,0.55)]">
-              <Sparkles className="h-4.5 w-4.5" />
+            <span className="h-9 w-9 rounded-[10px] bg-ink text-white flex items-center justify-center shrink-0 transition-colors group-hover:bg-accent">
+              <BrandMark className="h-4.5 w-4.5" />
             </span>
             {!collapsed && (
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink truncate leading-tight">
                   {settings.companyName || "Sentient Digital"}
                 </p>
-                <p className="text-[11px] text-muted truncate">Doc Automation</p>
+                <p className="text-[11px] font-mono text-muted truncate">Doc Automation</p>
               </div>
             )}
           </Link>

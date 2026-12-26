@@ -114,14 +114,18 @@ export function MetricsBand() {
           </p>
         </div>
 
-        {/* 4 Animated Odometer Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-4">
-          {METRICS.map((m) => (
+        {/* 4 Animated Odometer Metrics — Editorial Hairline Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-border pt-10 gap-8 lg:gap-0">
+          {METRICS.map((m, idx) => (
             <div
               key={m.label}
-              className="rounded-[var(--sd-radius-card)] bg-surface-subtle border border-border p-6"
+              className={
+                idx > 0
+                  ? "lg:border-l lg:border-border lg:pl-8 pr-4"
+                  : "pr-4"
+              }
             >
-              <p className="text-xs font-medium uppercase tracking-wider text-muted">
+              <p className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-muted">
                 {m.label}
               </p>
               <p className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-ink">

@@ -15,7 +15,6 @@ export function TiltSpotlightCard({
   children,
   className,
   onClick,
-  borderBeam = false,
 }: TiltSpotlightCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
@@ -23,12 +22,11 @@ export function TiltSpotlightCard({
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  const springX = useSpring(mouseX, { stiffness: 260, damping: 24 });
-  const springY = useSpring(mouseY, { stiffness: 260, damping: 24 });
+  const springX = useSpring(mouseX, { stiffness: 240, damping: 26 });
+  const springY = useSpring(mouseY, { stiffness: 240, damping: 26 });
 
-  // Capped at <= 8deg tilt per PRD §11.2
-  const rotateX = useTransform(springY, [-0.5, 0.5], [7, -7]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-7, 7]);
+  const rotateX = useTransform(springY, [-0.5, 0.5], [4.5, -4.5]);
+  const rotateY = useTransform(springX, [-0.5, 0.5], [-4.5, 4.5]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = cardRef.current;
@@ -56,36 +54,27 @@ export function TiltSpotlightCard({
       style={{
         rotateX,
         rotateY,
-        transformPerspective: 1000,
+        transformPerspective: 1100,
       }}
-      whileHover={{ y: -3 }}
+      whileHover={{ y: -2 }}
       transition={{ duration: 0.2 }}
       className={cn(
-        "group relative rounded-[var(--sd-radius-card)] p-[1px] overflow-hidden",
-        "bg-gradient-to-br from-border via-border to-border hover:from-accent/45 hover:via-cyan/45 hover:to-accent/35 transition-colors duration-300",
+        "group relative rounded-[var(--sd-radius-card)] bg-surface border border-border hover:border-border-strong p-6 sm:p-7 transition-all duration-300 overflow-hidden",
+        "shadow-[0_1px_2px_rgba(16,24,40,0.03)] hover:shadow-[var(--sd-shadow-card)]",
         onClick && "cursor-pointer",
         className
       )}
     >
-      {borderBeam && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 sd-border-beam"
-        />
-      )}
-
-      <div className="relative z-10 h-full w-full rounded-[calc(var(--sd-radius-card)-1px)] bg-surface p-6 shadow-[var(--sd-shadow-card)] group-hover:shadow-[var(--sd-shadow-card-hover)] transition-shadow duration-300 overflow-hidden">
-        {/* Cursor-following Aceternity-style soft glare highlight */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          style={{
-            opacity: glare.opacity * 0.45,
-            background: `radial-gradient(320px circle at ${glare.x}% ${glare.y}%, var(--sd-accent-tint), transparent 70%)`,
-          }}
-        />
-        <div className="relative z-10 h-full">{children}</div>
-      </div>
+      {/* Subtle porcelain specular highlight following cursor */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: glare.opacity * 0.35,
+          background: `radial-gradient(280px circle at ${glare.x}% ${glare.y}%, var(--sd-surface-hover), transparent 70%)`,
+        }}
+      />
+      <div className="relative z-10 h-full">{children}</div>
     </motion.div>
   );
 }
