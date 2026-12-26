@@ -287,7 +287,7 @@ export function InteractiveFlowTheater() {
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     {[
                       { k: "Supplier GSTIN", v: "23AAKCS4821F1Z5", delay: 0.2 },
-                      { k: "Invoice No.", v: "ST/26-27/0418", delay: 0.4 },
+                      { k: "Invoice No.", v: "INV-2026-0418", delay: 0.4 },
                       { k: "Invoice Date", v: "2026-12-24", delay: 0.6 },
                       { k: "Taxable Value", v: "₹1,05,508", delay: 0.8 },
                     ].map((box) => (
@@ -378,7 +378,7 @@ export function InteractiveFlowTheater() {
                   {[
                     { label: "Supplier Name", val: "Sharma Traders Pvt Ltd", conf: 99, delay: 0.1 },
                     { label: "Supplier GSTIN", val: "23AAKCS4821F1Z5", conf: 98, delay: 0.25 },
-                    { label: "Invoice Number", val: "ST/26-27/0418", conf: 97, delay: 0.4 },
+                    { label: "Invoice Number", val: "INV-2026-0418", conf: 97, delay: 0.4 },
                     { label: "Grand Total", val: "₹1,24,500", conf: 97, delay: 0.55 },
                   ].map((row) => (
                     <motion.div
@@ -422,7 +422,7 @@ export function InteractiveFlowTheater() {
                   {[
                     { title: "GSTIN Checksum (MP 23)", note: "23AAKCS4821F1Z5 valid" },
                     { title: "Taxable + 18% GST = Total", note: "₹1,05,508 + ₹18,992 = ₹1,24,500" },
-                    { title: "Duplicate Invoice Check", note: "No prior entry for ST/26-27/0418" },
+                    { title: "Duplicate Invoice Check", note: "No prior entry for INV-2026-0418" },
                   ].map((chk, idx) => (
                     <motion.div
                       key={chk.title}
@@ -451,7 +451,7 @@ export function InteractiveFlowTheater() {
                   <pre className="text-[11px] font-mono leading-relaxed overflow-x-auto">
                     <code>{`{
   "type": "Tax Invoice",
-  "invoiceNo": "ST/26-27/0418",
+  "invoiceNo": "INV-2026-0418",
   "gstin": "23AAKCS4821F1Z5",
   "grandTotal": 124500,
   "currency": "INR",

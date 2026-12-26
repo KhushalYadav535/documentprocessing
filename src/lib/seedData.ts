@@ -6,7 +6,6 @@ export const DEFAULT_SETTINGS: DemoSettings = {
   companyName: "Sentient Digital",
 };
 
-// Seed dates anchored relative to a fixed recent timeline so dashboard charts & filters stay rich and realistic.
 function daysAgoIso(daysAgo: number, hour = 10, minute = 30): string {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
@@ -19,7 +18,7 @@ export function createSeedDocuments(): DocumentRecord[] {
     {
       id: "doc-inv-101",
       type: "Tax Invoice",
-      fileName: "Sharma_Traders_INV-2026-0418.pdf",
+      fileName: "Sharma_Traders_INV-2026-0412.pdf",
       fileSizeLabel: "412 KB",
       uploadedAt: daysAgoIso(0, 11, 14),
       processingSeconds: 3.1,
@@ -49,7 +48,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-101-3",
           key: "invoice_number",
           label: "Invoice Number",
-          value: "ST/26-27/0418",
+          value: "INV-2026-0412",
           confidence: 97,
           box: { x: 54, y: 18, w: 40, h: 8 },
         },
@@ -88,18 +87,18 @@ export function createSeedDocuments(): DocumentRecord[] {
       ],
       lineItems: [
         { description: "Industrial Servo Controller Unit SC-400", hsnOrCode: "85371000", qty: 4, rate: 18500, amount: 74000 },
-        { description: "Shielded Ethernet Harness (20m)", hsnOrCode: "85444999", qty: 12, rate: 2625, amount: 31508 },
+        { description: "Shielded Ethernet Harness (20m)", hsnOrCode: "85444999", qty: 4, rate: 7877, amount: 31508 },
       ],
       validations: [
         { id: "v-101-1", label: "GSTIN checksum & format", passed: true, note: "23AAKCS4821F1Z5 matches 15-character GSTIN specification (Madhya Pradesh 23)." },
         { id: "v-101-2", label: "Taxable + GST = Grand Total", passed: true, note: "₹1,05,508 + ₹18,992 (18% GST) reconciles exactly to ₹1,24,500." },
         { id: "v-101-3", label: "Invoice date sanity check", passed: true, note: "2026-12-24 is within active FY 2026-27 and not in the future." },
-        { id: "v-101-4", label: "Duplicate invoice guard", passed: true, note: "No prior entry found for ST/26-27/0418." },
+        { id: "v-101-4", label: "Duplicate invoice guard", passed: true, note: "No prior entry found for INV-2026-0412." },
       ],
       rawText:
-        "TAX INVOICE (ORIGINAL FOR RECIPIENT)\nSHARMA TRADERS PVT LTD\nPlot 42, Govindpura Industrial Area, Bhopal - 462023\nGSTIN: 23AAKCS4821F1Z5 | State: Madhya Pradesh (23)\nInvoice No: ST/26-27/0418 | Date: 24-Dec-2026\n1. Industrial Servo Controller Unit SC-400 | HSN 85371000 | Qty 4 | ₹74,000\n2. Shielded Ethernet Harness (20m) | HSN 85444999 | Qty 12 | ₹31,508\nTaxable Value: ₹1,05,508\nCGST @ 9%: ₹9,496 | SGST @ 9%: ₹9,496\nGrand Total: ₹1,24,500 (Rupees One Lakh Twenty Four Thousand Five Hundred Only)",
+        "TAX INVOICE (ORIGINAL FOR RECIPIENT)\nSHARMA TRADERS PVT LTD\nPlot 42, Govindpura Industrial Area, Bhopal, Madhya Pradesh - 462023\nGSTIN: 23AAKCS4821F1Z5 | State: Madhya Pradesh (23)\nInvoice No: INV-2026-0412 | Date: 2026-12-24\n1. Industrial Servo Controller Unit SC-400 | HSN 85371000 | Qty 4 x ₹18,500 = ₹74,000\n2. Shielded Ethernet Harness (20m) | HSN 85444999 | Qty 4 x ₹7,877 = ₹31,508\nTaxable Value: ₹1,05,508\nCGST @ 9%: ₹9,496 | SGST @ 9%: ₹9,496\nGrand Total: ₹1,24,500",
       auditTrail: [
-        { id: "a-101-1", action: "Uploaded", timestamp: daysAgoIso(0, 11, 13), actor: "Meera Joshi (AP Desk)", detail: "Uploaded Sharma_Traders_INV-2026-0418.pdf (412 KB)" },
+        { id: "a-101-1", action: "Uploaded", timestamp: daysAgoIso(0, 11, 13), actor: "Meera Joshi (AP Desk)", detail: "Uploaded Sharma_Traders_INV-2026-0412.pdf (412 KB)" },
         { id: "a-101-2", action: "Processed", timestamp: daysAgoIso(0, 11, 14), actor: "Sentient OCR Engine v3.4", detail: "Extracted 7 fields with 96% average confidence in 3.1s" },
       ],
     },
@@ -151,7 +150,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-102-5",
           key: "address",
           label: "Residential Address",
-          value: "Flat 604, Sahyadri Residency, Kothrud, Pune 411038",
+          value: "Flat 604, Sahyadri Residency, Kothrud, Pune, Maharashtra 411038",
           confidence: 76,
           box: { x: 8, y: 70, w: 84, h: 18 },
         },
@@ -162,7 +161,7 @@ export function createSeedDocuments(): DocumentRecord[] {
         { id: "v-102-3", label: "Address confidence threshold (≥ 85%)", passed: false, note: "Low print contrast around PIN code region (76% confidence) — human check advised." },
       ],
       rawText:
-        "GOVERNMENT OF INDIA — KYC EXTRACT\nName: Rohan Arvind Kulkarni\nDOB: 14/08/1991 | Gender: Male\nVID / Ref: XXXX-XXXX-4821\nLinked PAN: BLDPK7419M\nAddress: Flat 604, Sahyadri Residency, Paud Road, Kothrud, Pune, Maharashtra - 411038",
+        "GOVERNMENT OF INDIA — KYC EXTRACT\nName: Rohan Arvind Kulkarni\nDOB: 1991-08-14 | Gender: Male\nVID / Ref: XXXX-XXXX-4821\nLinked PAN: BLDPK7419M\nAddress: Flat 604, Sahyadri Residency, Paud Road, Kothrud, Pune, Maharashtra - 411038",
       auditTrail: [
         { id: "a-102-1", action: "Uploaded", timestamp: daysAgoIso(0, 9, 44), actor: "Onboarding API", detail: "Uploaded Aadhaar_KYC_Rohan_Kulkarni.jpg (285 KB)" },
         { id: "a-102-2", action: "Processed", timestamp: daysAgoIso(0, 9, 45), actor: "Sentient OCR Engine v3.4", detail: "Flagged 'Needs Review': Address field confidence 76% < 85% threshold" },
@@ -171,7 +170,7 @@ export function createSeedDocuments(): DocumentRecord[] {
     {
       id: "doc-po-103",
       type: "Purchase Order",
-      fileName: "PO_Mehta_Logistics_9821.pdf",
+      fileName: "Mehta_Logistics_PO-2026-9821.pdf",
       fileSizeLabel: "340 KB",
       uploadedAt: daysAgoIso(1, 15, 22),
       processingSeconds: 3.0,
@@ -240,9 +239,9 @@ export function createSeedDocuments(): DocumentRecord[] {
         { id: "v-103-3", label: "Duplicate PO check", passed: true, note: "PO-2026-9821 is unique across register." },
       ],
       rawText:
-        "PURCHASE ORDER #PO-2026-9821\nTo: Mehta Logistics Solutions | GSTIN: 27AABCM9124K1Z2\nShip To: Bhiwandi Hub 4, Thane\nDelivery By: 08-Jan-2027 | Terms: Net 30 Days\nItem 1: Cold-Chain Fleet Telemetry Gateways x 10 = ₹1,95,000\nItem 2: RFID Pallet Scanners x 5 = ₹89,000\nTotal PO Value: ₹2,84,000",
+        "PURCHASE ORDER #PO-2026-9821\nVendor: Mehta Logistics Solutions, Bhiwandi, Maharashtra\nGSTIN: 27AABCM9124K1Z2 | State: Maharashtra (27)\nDelivery By: 2027-01-08 | Terms: Net 30 Days\nItem 1: Cold-Chain Fleet Telemetry Gateways x 10 = ₹1,95,000\nItem 2: RFID Pallet Scanners x 5 = ₹89,000\nTotal PO Value: ₹2,84,000",
       auditTrail: [
-        { id: "a-103-1", action: "Uploaded", timestamp: daysAgoIso(1, 15, 20), actor: "Vikram Nair (Procurement)", detail: "Uploaded PO_Mehta_Logistics_9821.pdf (340 KB)" },
+        { id: "a-103-1", action: "Uploaded", timestamp: daysAgoIso(1, 15, 20), actor: "Vikram Nair (Procurement)", detail: "Uploaded Mehta_Logistics_PO-2026-9821.pdf (340 KB)" },
         { id: "a-103-2", action: "Processed", timestamp: daysAgoIso(1, 15, 22), actor: "Sentient OCR Engine v3.4", detail: "Extracted 6 fields with 97% confidence in 3.0s" },
         { id: "a-103-3", action: "Approved", timestamp: daysAgoIso(1, 16, 5), actor: "Ananya Deshmukh (Finance Lead)", detail: "Approved for ERP sync" },
       ],
@@ -250,7 +249,7 @@ export function createSeedDocuments(): DocumentRecord[] {
     {
       id: "doc-bank-104",
       type: "Bank Statement",
-      fileName: "HDFC_Corp_Statement_Nov2026.pdf",
+      fileName: "HDFC_Kulkarni_Precision_Nov2026.pdf",
       fileSizeLabel: "620 KB",
       uploadedAt: daysAgoIso(2, 14, 10),
       processingSeconds: 3.6,
@@ -272,7 +271,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-104-2",
           key: "bank_name",
           label: "Bank & Branch",
-          value: "HDFC Bank — Pimpri Chinchwad",
+          value: "HDFC Bank — Pimpri Chinchwad, Maharashtra",
           confidence: 96,
           box: { x: 6, y: 27, w: 48, h: 7 },
         },
@@ -314,9 +313,9 @@ export function createSeedDocuments(): DocumentRecord[] {
         { id: "v-104-3", label: "Account masking compliance", passed: true, note: "Account suffix masked to XXXXXX7819." },
       ],
       rawText:
-        "HDFC BANK CORPORATE STATEMENT\nAccount Holder: Kulkarni Precision Works LLP | A/C: XXXXXX7819\nPeriod: 01 Nov 2026 - 30 Nov 2026\nOpening Balance: ₹14,10,200\n04 Nov | NEFT CR Bharat Forge Ancillary | +₹4,85,000 | Bal ₹18,95,200\n09 Nov | RTGS DR Jindal Steel Strips | -₹1,62,400 | Bal ₹17,32,800\n15 Nov | IMPS CR Tata AutoComp Systems | +₹2,15,000 | Bal ₹19,47,800\n22 Nov | ACH DR MSEDCL Industrial Power | -₹48,250 | Bal ₹18,99,550\n28 Nov | NEFT DR Monthly Payroll Batch | -₹57,200 | Bal ₹18,42,350\nClosing Balance: ₹18,42,350",
+        "HDFC BANK CORPORATE STATEMENT — PIMPRI CHINCHWAD, MAHARASHTRA\nAccount Holder: Kulkarni Precision Works LLP | A/C: XXXXXX7819\nPeriod: 01 Nov 2026 - 30 Nov 2026\nOpening Balance: ₹14,10,200\n04 Nov | NEFT CR Bharat Forge Ancillary | +₹4,85,000 | Bal ₹18,95,200\n09 Nov | RTGS DR Jindal Steel Strips | -₹1,62,400 | Bal ₹17,32,800\n15 Nov | IMPS CR Tata AutoComp Systems | +₹2,15,000 | Bal ₹19,47,800\n22 Nov | ACH DR MSEDCL Industrial Power | -₹48,250 | Bal ₹18,99,550\n28 Nov | NEFT DR Monthly Payroll Batch | -₹57,200 | Bal ₹18,42,350\nClosing Balance: ₹18,42,350",
       auditTrail: [
-        { id: "a-104-1", action: "Uploaded", timestamp: daysAgoIso(2, 14, 9), actor: "Credit Underwriting", detail: "Uploaded HDFC_Corp_Statement_Nov2026.pdf (620 KB)" },
+        { id: "a-104-1", action: "Uploaded", timestamp: daysAgoIso(2, 14, 9), actor: "Credit Underwriting", detail: "Uploaded HDFC_Kulkarni_Precision_Nov2026.pdf (620 KB)" },
         { id: "a-104-2", action: "Processed", timestamp: daysAgoIso(2, 14, 10), actor: "Sentient OCR Engine v3.4", detail: "Extracted 5 summary fields & 5 ledger rows in 3.6s" },
       ],
     },
@@ -331,7 +330,7 @@ export function createSeedDocuments(): DocumentRecord[] {
       status: "Approved",
       confidence: 98,
       summaryEntity: "Nair Healthcare Diagnostics",
-      summaryAmount: "₹1,68,200",
+      summaryAmount: "₹1,68,000",
       fields: [
         {
           id: "f-105-1",
@@ -353,7 +352,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-105-3",
           key: "invoice_number",
           label: "Invoice Number",
-          value: "NHD/26/8892",
+          value: "INV-8892",
           confidence: 98,
           box: { x: 54, y: 18, w: 40, h: 8 },
         },
@@ -369,7 +368,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-105-5",
           key: "subtotal",
           label: "Taxable Value",
-          value: "₹1,50,179",
+          value: "₹1,50,000",
           confidence: 97,
           box: { x: 52, y: 74, w: 42, h: 7 },
         },
@@ -377,7 +376,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-105-6",
           key: "igst",
           label: "IGST (12%)",
-          value: "₹18,021",
+          value: "₹18,000",
           confidence: 97,
           box: { x: 52, y: 81, w: 42, h: 7 },
         },
@@ -385,21 +384,21 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-105-7",
           key: "total_amount",
           label: "Grand Total",
-          value: "₹1,68,200",
+          value: "₹1,68,000",
           confidence: 99,
           box: { x: 52, y: 88, w: 42, h: 8 },
         },
       ],
       lineItems: [
-        { description: "Hematology Reagent Kit (500 Tests)", hsnOrCode: "38220090", qty: 6, rate: 25029, amount: 150179 },
+        { description: "Hematology Reagent Kit (500 Tests)", hsnOrCode: "38220090", qty: 6, rate: 25000, amount: 150000 },
       ],
       validations: [
         { id: "v-105-1", label: "GSTIN checksum & format", passed: true, note: "32AAACN7731D1Z9 valid for Kerala (32)." },
-        { id: "v-105-2", label: "Taxable + IGST = Grand Total", passed: true, note: "₹1,50,179 + ₹18,021 = ₹1,68,200." },
+        { id: "v-105-2", label: "Taxable + IGST = Grand Total", passed: true, note: "₹1,50,000 + ₹18,000 (12% IGST) = ₹1,68,000." },
         { id: "v-105-3", label: "Duplicate invoice guard", passed: true, note: "No duplicate invoice detected." },
       ],
       rawText:
-        "TAX INVOICE — NAIR HEALTHCARE DIAGNOSTICS\nKochi Biotech Park, Ernakulam - 682030\nGSTIN: 32AAACN7731D1Z9 | Invoice No: NHD/26/8892 | Date: 20-Dec-2026\nHematology Reagent Kit x 6 = ₹1,50,179\nIGST @ 12% = ₹18,021\nGrand Total: ₹1,68,200",
+        "TAX INVOICE — NAIR HEALTHCARE DIAGNOSTICS\nKochi Biotech Park, Ernakulam, Kerala - 682030\nGSTIN: 32AAACN7731D1Z9 | State: Kerala (32)\nInvoice No: INV-8892 | Date: 2026-12-20\nHematology Reagent Kit x 6 @ ₹25,000 = ₹1,50,000\nIGST @ 12% = ₹18,000\nGrand Total: ₹1,68,000",
       auditTrail: [
         { id: "a-105-1", action: "Uploaded", timestamp: daysAgoIso(3, 16, 39), actor: "Hospital AP Portal", detail: "Uploaded Nair_Healthcare_INV-8892.pdf" },
         { id: "a-105-2", action: "Processed", timestamp: daysAgoIso(3, 16, 40), actor: "Sentient OCR Engine v3.4", detail: "Auto-classified as Tax Invoice (98% confidence)" },
@@ -409,7 +408,7 @@ export function createSeedDocuments(): DocumentRecord[] {
     {
       id: "doc-util-106",
       type: "Utility Bill",
-      fileName: "BESCOM_Commercial_Power_Dec2026.pdf",
+      fileName: "BESCOM_Commercial_Power_Nov2026.pdf",
       fileSizeLabel: "215 KB",
       uploadedAt: daysAgoIso(4, 10, 18),
       processingSeconds: 2.4,
@@ -473,16 +472,16 @@ export function createSeedDocuments(): DocumentRecord[] {
         { id: "v-106-2", label: "Billing cycle sanity", passed: true, note: "30-day cycle confirmed without overlap." },
       ],
       rawText:
-        "BESCOM — COMMERCIAL ELECTRICITY BILL\nRR No: BLR-HT2A-904412 | Indiranagar 100ft Rd\nBilling Period: 01-11-2026 to 30-11-2026\nConsumption: 4,820 kWh\nEnergy + Fixed Charges: ₹46,890 | Due Date: 28-Dec-2026",
+        "BESCOM — COMMERCIAL ELECTRICITY BILL (KARNATAKA)\nRR No: BLR-HT2A-904412 | Indiranagar 100ft Rd, Bengaluru\nBilling Period: 01-11-2026 to 30-11-2026\nConsumption: 4,820 kWh\nEnergy + Fixed Charges: ₹46,890 | Due Date: 2026-12-28",
       auditTrail: [
-        { id: "a-106-1", action: "Uploaded", timestamp: daysAgoIso(4, 10, 17), actor: "Facilities Admin", detail: "Uploaded BESCOM_Commercial_Power_Dec2026.pdf" },
+        { id: "a-106-1", action: "Uploaded", timestamp: daysAgoIso(4, 10, 17), actor: "Facilities Admin", detail: "Uploaded BESCOM_Commercial_Power_Nov2026.pdf" },
         { id: "a-106-2", action: "Processed", timestamp: daysAgoIso(4, 10, 18), actor: "Sentient OCR Engine v3.4", detail: "Extracted 6 utility billing fields in 2.4s" },
       ],
     },
     {
       id: "doc-challan-107",
       type: "Delivery Challan",
-      fileName: "DC_Deshmukh_Agro_4410.png",
+      fileName: "Deshmukh_Agro_DC-4410.png",
       fileSizeLabel: "510 KB",
       uploadedAt: daysAgoIso(5, 13, 5),
       processingSeconds: 3.3,
@@ -496,7 +495,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-107-1",
           key: "challan_no",
           label: "Challan Number",
-          value: "DC/26/4410",
+          value: "DC-4410",
           confidence: 92,
           box: { x: 54, y: 18, w: 40, h: 8 },
         },
@@ -541,16 +540,16 @@ export function createSeedDocuments(): DocumentRecord[] {
         { id: "v-107-2", label: "Handwritten stamp clarity", passed: false, note: "Vehicle number confidence 74% due to smudged gate pass stamp." },
       ],
       rawText:
-        "DELIVERY CHALLAN (NOT FOR SALE)\nConsignor: Deshmukh Agro Logistics, Nashik\nChallan No: DC/26/4410 | Date: 19-Dec-2026\nVehicle: MH-12-TR-7841\nItems: 160 x Grade-A HDPE Packaging Crates | Declared Value: ₹78,400",
+        "DELIVERY CHALLAN (NOT FOR SALE)\nConsignor: Deshmukh Agro Logistics, Nashik, Maharashtra\nChallan No: DC-4410 | Date: 2026-12-19\nVehicle: MH-12-TR-7841\nItems: 160 x Grade-A HDPE Packaging Crates @ ₹490 = ₹78,400\nDeclared Value: ₹78,400",
       auditTrail: [
-        { id: "a-107-1", action: "Uploaded", timestamp: daysAgoIso(5, 13, 4), actor: "Warehouse Gate #2", detail: "Uploaded mobile scan DC_Deshmukh_Agro_4410.png" },
+        { id: "a-107-1", action: "Uploaded", timestamp: daysAgoIso(5, 13, 4), actor: "Warehouse Gate #2", detail: "Uploaded mobile scan Deshmukh_Agro_DC-4410.png" },
         { id: "a-107-2", action: "Processed", timestamp: daysAgoIso(5, 13, 5), actor: "Sentient OCR Engine v3.4", detail: "Flagged 'Needs Review': Vehicle number OCR confidence 74%" },
       ],
     },
     {
       id: "doc-form-108",
       type: "Form / Application",
-      fileName: "MSME_Working_Capital_Loan_App.pdf",
+      fileName: "Bansal_Castings_MSME_Loan_App.pdf",
       fileSizeLabel: "475 KB",
       uploadedAt: daysAgoIso(6, 17, 25),
       processingSeconds: 3.4,
@@ -603,12 +602,12 @@ export function createSeedDocuments(): DocumentRecord[] {
       ],
       validations: [
         { id: "v-108-1", label: "Entity PAN format", passed: true, note: "AABFB6291R passes 10-char PAN syntax (Firm 'F')." },
-        { id: "v-108-2", label: "Udyam certificate syntax", passed: true, note: "Matches UDYAM-XX-00-0000000 national registry format." },
+        { id: "v-108-2", label: "Udyam certificate syntax", passed: true, note: "Matches UDYAM-XX-00-0000000 national registry format (Gujarat)." },
       ],
       rawText:
-        "MSME CREDIT APPLICATION FORM — FORM 4B\nApplicant: Bansal Precision Castings, Ahmedabad\nUdyam No: UDYAM-GJ-01-0048291 | PAN: AABFB6291R\nFacility: MSME Working Capital Term Loan\nSanction Requested: ₹25,00,000 | Tenure: 36 Months",
+        "MSME CREDIT APPLICATION FORM — FORM 4B\nApplicant: Bansal Precision Castings, Ahmedabad, Gujarat\nUdyam No: UDYAM-GJ-01-0048291 | PAN: AABFB6291R\nFacility: MSME Working Capital Term Loan\nSanction Requested: ₹25,00,000 | Tenure: 36 Months",
       auditTrail: [
-        { id: "a-108-1", action: "Uploaded", timestamp: daysAgoIso(6, 17, 24), actor: "Branch Relationship Mgr", detail: "Uploaded MSME_Working_Capital_Loan_App.pdf" },
+        { id: "a-108-1", action: "Uploaded", timestamp: daysAgoIso(6, 17, 24), actor: "Branch Relationship Mgr", detail: "Uploaded Bansal_Castings_MSME_Loan_App.pdf" },
         { id: "a-108-2", action: "Processed", timestamp: daysAgoIso(6, 17, 25), actor: "Sentient OCR Engine v3.4", detail: "Extracted 5 application fields with 95% confidence" },
         { id: "a-108-3", action: "Approved", timestamp: daysAgoIso(6, 18, 10), actor: "Credit Ops Desk", detail: "KYC & Udyam identifiers verified" },
       ],
@@ -646,7 +645,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-109-3",
           key: "invoice_number",
           label: "Invoice Number",
-          value: "ATH/26/0194",
+          value: "INV-0194",
           confidence: 88,
           box: { x: 54, y: 18, w: 40, h: 8 },
         },
@@ -672,10 +671,10 @@ export function createSeedDocuments(): DocumentRecord[] {
       ],
       validations: [
         { id: "v-109-1", label: "GSTIN checksum & format", passed: false, note: "07INVALID821F1Z failed 15-character GSTIN pattern check." },
-        { id: "v-109-2", label: "Taxable + GST = Grand Total", passed: false, note: "Line subtotal ₹75,762 + 18% GST = ₹89,399 (minor rounding mismatch)." },
+        { id: "v-109-2", label: "Line items match document total", passed: false, note: "Line subtotal ₹75,762 + 18% GST = ₹89,399 (minor rounding mismatch vs ₹89,400)." },
       ],
       rawText:
-        "TAX INVOICE — APEX TECH HARDWARE CO.\nGSTIN: 07INVALID821F1Z | Inv: ATH/26/0194 | Date: 15-Dec-2026\nEnterprise Rack Switch 24-Port x 3 = ₹75,762\nTotal: ₹89,400",
+        "TAX INVOICE — APEX TECH HARDWARE CO., NEW DELHI\nGSTIN: 07INVALID821F1Z | Inv: INV-0194 | Date: 2026-12-15\nEnterprise Rack Switch 24-Port x 3 @ ₹25,254 = ₹75,762\nTotal: ₹89,400",
       auditTrail: [
         { id: "a-109-1", action: "Uploaded", timestamp: daysAgoIso(8, 12, 14), actor: "Vendor Portal", detail: "Uploaded Apex_Tech_Hardware_INV-0194.pdf" },
         { id: "a-109-2", action: "Processed", timestamp: daysAgoIso(8, 12, 15), actor: "Sentient OCR Engine v3.4", detail: "Validation failed on GSTIN syntax" },

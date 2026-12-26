@@ -137,7 +137,7 @@ function createPlaqueTexture(
 const PLAQUE_SPECS = [
   {
     label: "Invoice No",
-    value: "ST/26-27/0418",
+    value: "INV-2026-0418",
     tag: "99%",
     accent: tokens.colors.accent,
     pos: [-1.42, 0.86, 0.44] as [number, number, number],
@@ -188,7 +188,7 @@ function DocumentCluster({
   const textures = useMemo(() => {
     const mainTex = createDocumentCanvasTexture({
       title: "Sharma Traders Pvt Ltd",
-      subtitle: "TAX INVOICE  ·  ST/26-27/0418",
+      subtitle: "TAX INVOICE  ·  INV-2026-0418",
       badge: "01 / TAX INVOICE",
       rows: [
         ["Supplier GSTIN", "23AAKCS4821F1Z5"],

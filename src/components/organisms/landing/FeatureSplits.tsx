@@ -65,7 +65,7 @@ export function FeatureSplits() {
               </div>
               {[
                 { label: "Supplier GSTIN", val: "23AAKCS4821F1Z5", conf: 98 },
-                { label: "Invoice Number", val: "ST/26-27/0418", conf: 97 },
+                { label: "Invoice Number", val: "INV-2026-0418", conf: 97 },
                 { label: "Grand Total (INR)", val: "₹1,24,500", conf: 99 },
                 { label: "Residential Address (KYC Sample)", val: "Kothrud, Pune 411038", conf: 78 },
               ].map((row) => (
@@ -111,7 +111,7 @@ export function FeatureSplits() {
                   id: "demo-v3",
                   label: "Duplicate invoice guard",
                   passed: true,
-                  note: "No prior entry found for ST/26-27/0418 across active register.",
+                  note: "No prior entry found for INV-2026-0418 across active register.",
                 }}
               />
             </div>

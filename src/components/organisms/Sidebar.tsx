@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   FileStack,
   LayoutDashboard,
@@ -75,7 +74,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           </IconButton>
         </div>
 
-        {/* Nav Links */}
+        {/* Nav Links — active state derived directly from current pathname on every render */}
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -88,27 +87,21 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 key={item.href}
                 href={item.href}
                 title={collapsed ? item.label : undefined}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium border transition-colors",
                   active
-                    ? "text-accent-hover"
-                    : "text-ink-secondary hover:text-ink hover:bg-surface-subtle",
+                    ? "bg-accent-tint border-accent-tint-border text-accent-hover"
+                    : "border-transparent text-ink-secondary hover:text-ink hover:bg-surface-subtle",
                   collapsed && "justify-center px-0"
                 )}
               >
-                {active && (
-                  <motion.span
-                    layoutId="sd-sidebar-active"
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    className="absolute inset-0 rounded-[12px] bg-accent-tint border border-accent-tint-border"
-                  />
-                )}
-                <Icon className="relative z-10 h-4.5 w-4.5 shrink-0" />
+                <Icon className="h-4.5 w-4.5 shrink-0" />
                 {!collapsed && (
-                  <span className="relative z-10 flex-1 truncate">{item.label}</span>
+                  <span className="flex-1 truncate">{item.label}</span>
                 )}
                 {!collapsed && item.href === "/documents" && reviewCount > 0 && (
-                  <span className="relative z-10 rounded-full bg-warning-tint border border-warning-border px-2 py-0.5 text-[11px] font-mono font-semibold text-warning-ink tabular-nums">
+                  <span className="rounded-full bg-warning-tint border border-warning-border px-2 py-0.5 text-[11px] font-mono font-semibold text-warning-ink tabular-nums">
                     {reviewCount}
                   </span>
                 )}
@@ -152,6 +145,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex flex-col items-center gap-0.5 rounded-[10px] px-2.5 py-1.5 text-[10px] font-medium transition-colors",
                 active ? "text-accent bg-accent-tint" : "text-muted hover:text-ink"

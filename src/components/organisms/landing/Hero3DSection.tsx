@@ -46,27 +46,6 @@ function HeroStaticMock() {
   );
 }
 
-function ClipRevealWord({
-  children,
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  delay?: number;
-}) {
-  return (
-    <span className="inline-block overflow-hidden align-bottom pb-1">
-      <motion.span
-        initial={{ y: "105%", opacity: 0 }}
-        animate={{ y: "0%", opacity: 1 }}
-        transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
-        className="inline-block"
-      >
-        {children}
-      </motion.span>
-    </span>
-  );
-}
-
 export function Hero3DSection() {
   const reducedMotion = usePrefersReducedMotion();
 
@@ -79,12 +58,12 @@ export function Hero3DSection() {
       />
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-        {/* Left Swiss Editorial Typography Column */}
+        {/* Left Swiss Editorial Typography Column — immediately visible on load */}
         <div className="lg:col-span-6 space-y-7">
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0.6, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.2em] text-muted"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -93,40 +72,39 @@ export function Hero3DSection() {
             <span>Document Automation</span>
           </motion.div>
 
-          <h1 className="text-[clamp(44px,5.8vw,78px)] leading-[0.98] tracking-[-0.035em] font-semibold text-ink">
-            <ClipRevealWord delay={0.04}>Documents</ClipRevealWord>{" "}
-            <ClipRevealWord delay={0.1}>in.</ClipRevealWord>
+          <motion.h1
+            initial={{ opacity: 0.6, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            className="text-[clamp(44px,5.8vw,78px)] leading-[0.98] tracking-[-0.035em] font-semibold text-ink"
+          >
+            Documents in.
             <br />
             <span className="relative inline-block">
-              <ClipRevealWord delay={0.18}>
-                <span className="font-serif italic font-normal text-accent pr-2">
-                  Structured data
-                </span>
-              </ClipRevealWord>
-              <motion.span
+              <span className="font-serif italic font-normal text-accent pr-2">
+                Structured data
+              </span>
+              <span
                 aria-hidden="true"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.85, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-none absolute bottom-0 left-0 right-2 h-[1.5px] origin-left bg-accent/45"
+                className="pointer-events-none absolute bottom-0 left-0 right-2 h-[1.5px] bg-accent/45"
               />
             </span>{" "}
-            <ClipRevealWord delay={0.26}>out.</ClipRevealWord>
-          </h1>
+            out.
+          </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0.6, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.28 }}
+            transition={{ duration: 0.45, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
             className="text-base sm:text-[17px] text-muted leading-relaxed max-w-lg"
           >
             Upload real GST tax invoices, KYC cards, purchase orders, or bank statements — and watch structured fields, compliance checks, and audit logs emerge in seconds.
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0.6, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.36 }}
+            transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-wrap items-center gap-3.5 pt-1"
           >
             <Link href="/upload">
@@ -153,9 +131,9 @@ export function Hero3DSection() {
 
           {/* Editorial Hairline Metric Strip */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.48 }}
+            initial={{ opacity: 0.6, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="pt-4 border-t border-border grid grid-cols-3 gap-4 max-w-md"
           >
             <div>

@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUp, ArrowUpRight, UploadCloud } from "lucide-react";
 import { BrandMark } from "@/components/atoms/BrandMark";
 import { Button } from "@/components/atoms/Button";
-import { Tooltip } from "@/components/atoms/Tooltip";
 
 const SOLUTION_SUITES = [
   { name: "Document & Data Automation", active: true, href: "/dashboard" },
@@ -137,11 +136,12 @@ export function LandingCtaAndFooter() {
                         <ArrowUpRight className="h-3.5 w-3.5 text-accent transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </Link>
                     ) : (
-                      <Tooltip content="Coming soon — Document Automation live now">
-                        <span className="text-muted cursor-help hover:text-ink-secondary transition-colors">
-                          {s.name}
+                      <span className="inline-flex flex-wrap items-center gap-2 text-muted-light cursor-default select-none">
+                        <span>{s.name}</span>
+                        <span className="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-[10px] font-mono text-muted">
+                          Coming soon
                         </span>
-                      </Tooltip>
+                      </span>
                     )}
                   </li>
                 ))}

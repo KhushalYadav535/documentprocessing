@@ -15,7 +15,7 @@ import { formatInr, parseInrAmount } from "./utils";
 
 /**
  * Isolated extraction & validation interface (PRD §7).
- * Supports both real client-side PDF/OCR/Text scans AND built-in sample generation.
+ * Supports both real client-side PDF/OCR/Text scans AND deterministic sample/filename matching.
  */
 export interface ExtractionRequest {
   fileName: string;
@@ -35,17 +35,144 @@ export interface DocumentExtractor {
   extract(request: ExtractionRequest): DocumentRecord;
 }
 
-const VENDOR_POOL = [
-  { name: "Sharma Traders Pvt Ltd", gstin: "23AAKCS4821F1Z5", city: "Bhopal" },
-  { name: "Patel Industrial Corp", gstin: "24AABCP6104E1Z8", city: "Ahmedabad" },
-  { name: "Choudhary Precision Systems", gstin: "08AAACC3391K1Z4", city: "Jaipur" },
-  { name: "Iyer MedTech Supplies", gstin: "33AAACI9241M1Z2", city: "Chennai" },
+interface CompanyProfile {
+  tokens: string[];
+  name: string;
+  gstin: string;
+  pan: string;
+  city: string;
+  state: string;
+  stateCode: string;
+  udyam?: string;
+}
+
+const COMPANY_DIRECTORY: CompanyProfile[] = [
+  {
+    tokens: ["sharma"],
+    name: "Sharma Traders Pvt Ltd",
+    gstin: "23AAKCS4821F1Z5",
+    pan: "AAKCS4821F",
+    city: "Bhopal",
+    state: "Madhya Pradesh",
+    stateCode: "23",
+  },
+  {
+    tokens: ["mehta"],
+    name: "Mehta Logistics Solutions",
+    gstin: "27AABCM9124K1Z2",
+    pan: "AABCM9124K",
+    city: "Bhiwandi, Thane",
+    state: "Maharashtra",
+    stateCode: "27",
+  },
+  {
+    tokens: ["nair"],
+    name: "Nair Healthcare Diagnostics",
+    gstin: "32AAACN7731D1Z9",
+    pan: "AAACN7731D",
+    city: "Kochi",
+    state: "Kerala",
+    stateCode: "32",
+  },
+  {
+    tokens: ["patel"],
+    name: "Patel Industrial Corp",
+    gstin: "24AABCP6104E1Z8",
+    pan: "AABCP6104E",
+    city: "Ahmedabad",
+    state: "Gujarat",
+    stateCode: "24",
+  },
+  {
+    tokens: ["choudhary"],
+    name: "Choudhary Precision Systems",
+    gstin: "08AAACC3391K1Z4",
+    pan: "AAACC3391K",
+    city: "Jaipur",
+    state: "Rajasthan",
+    stateCode: "08",
+  },
+  {
+    tokens: ["iyer"],
+    name: "Iyer MedTech Supplies",
+    gstin: "33AAACI9241M1Z2",
+    pan: "AAACI9241M",
+    city: "Chennai",
+    state: "Tamil Nadu",
+    stateCode: "33",
+  },
+  {
+    tokens: ["deshmukh"],
+    name: "Deshmukh Agro Logistics",
+    gstin: "27AABCD4410R1Z6",
+    pan: "AABCD4410R",
+    city: "Nashik",
+    state: "Maharashtra",
+    stateCode: "27",
+  },
+  {
+    tokens: ["bansal"],
+    name: "Bansal Precision Castings",
+    gstin: "24AABFB6291R1Z1",
+    pan: "AABFB6291R",
+    city: "Ahmedabad",
+    state: "Gujarat",
+    stateCode: "24",
+    udyam: "UDYAM-GJ-01-0048291",
+  },
+  {
+    tokens: ["verma"],
+    name: "Verma Textiles India Pvt Ltd",
+    gstin: "24AAACV5512L1Z7",
+    pan: "AAACV5512L",
+    city: "Surat",
+    state: "Gujarat",
+    stateCode: "24",
+  },
 ];
 
-const PERSON_POOL = [
-  { name: "Priya Deshmukh", dob: "1993-04-19", pan: "CQMPD8241K", suffix: "6194", address: "18, Baner Pashan Link Rd, Pune 411021" },
-  { name: "Arjun Malhotra", dob: "1989-11-06", pan: "AKWPM3194B", suffix: "3078", address: "B-42, Sector 15, Noida, UP 201301" },
-  { name: "Sneha Subramanian", dob: "1995-02-23", pan: "DNVPS5512L", suffix: "8492", address: "74, 12th Main, Indiranagar, Bengaluru 560038" },
+interface PersonProfile {
+  tokens: string[];
+  name: string;
+  dob: string;
+  pan: string;
+  suffix: string;
+  address: string;
+}
+
+const PERSON_DIRECTORY: PersonProfile[] = [
+  {
+    tokens: ["priya", "deshmukh"],
+    name: "Priya Deshmukh",
+    dob: "1993-04-19",
+    pan: "CQMPD8241K",
+    suffix: "6194",
+    address: "18, Baner Pashan Link Rd, Pune, Maharashtra 411021",
+  },
+  {
+    tokens: ["arjun", "malhotra"],
+    name: "Arjun Malhotra",
+    dob: "1989-11-06",
+    pan: "AKWPM3194B",
+    suffix: "3078",
+    address: "B-42, Sector 15, Noida, Uttar Pradesh 201301",
+  },
+  {
+    tokens: ["sneha", "subramanian"],
+    name: "Sneha Subramanian",
+    dob: "1995-02-23",
+    pan: "DNVPS5512L",
+    suffix: "8492",
+    address: "74, 12th Main, Indiranagar, Bengaluru, Karnataka 560038",
+  },
+  {
+    tokens: ["rohan", "kulkarni"],
+    name: "Rohan Arvind Kulkarni",
+    dob: "1991-08-14",
+    pan: "BLDPK7419M",
+    suffix: "4821",
+    address: "Flat 604, Sahyadri Residency, Kothrud, Pune, Maharashtra 411038",
+  },
 ];
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
@@ -64,12 +191,33 @@ const GST_STATE_CODES: Record<string, string> = {
   "36": "Telangana",
 };
 
-function pickRandom<T>(items: T[]): T {
-  return items[Math.floor(Math.random() * items.length)];
+function resolveCompanyFromFileName(fileName: string, fallbackIndex = 0): CompanyProfile {
+  const lower = fileName.toLowerCase();
+  const matched = COMPANY_DIRECTORY.find((c) =>
+    c.tokens.some((tok) => lower.includes(tok))
+  );
+  return matched ?? COMPANY_DIRECTORY[fallbackIndex];
 }
 
-function randomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+function resolvePersonFromFileName(fileName: string, fallbackIndex = 0): PersonProfile {
+  const lower = fileName.toLowerCase();
+  const matched = PERSON_DIRECTORY.find((p) =>
+    p.tokens.some((tok) => lower.includes(tok))
+  );
+  return matched ?? PERSON_DIRECTORY[fallbackIndex];
+}
+
+function extractRefCodeFromFileName(
+  fileName: string,
+  prefixRegex: RegExp,
+  fallbackRef: string
+): string {
+  const base = fileName.replace(/\.[^.]+$/, "");
+  const m = base.match(prefixRegex);
+  if (m && m[0]) {
+    return m[0].toUpperCase().replace(/_/g, "-");
+  }
+  return fallbackRef;
 }
 
 export function classifyDocumentType(
@@ -252,7 +400,7 @@ export function runValidations(
 export class HybridDocumentExtractor implements DocumentExtractor {
   extract(request: ExtractionRequest): DocumentRecord {
     const nowIso = new Date().toISOString();
-    const docId = `doc-${Date.now().toString(36)}-${randomInt(10, 99)}`;
+    const docId = `doc-${Date.now().toString(36)}-${Math.floor(10 + Math.random() * 89)}`;
     const hasRealText =
       typeof request.scannedRawText === "string" &&
       request.scannedRawText.trim().length >= 20;
@@ -351,10 +499,10 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       };
     }
 
-    // PATH 2: SAMPLE DOCUMENT PRESETS OR UNREADABLE/BINARY FALLBACK
+    // PATH 2: DETERMINISTIC SAMPLE PRESETS / FILENAME-CONSISTENT FALLBACK
     const docType = classifyDocumentType(request.fileName, request.samplePreset);
     const todayDate = nowIso.slice(0, 10);
-    const processingSeconds = Number((2.4 + Math.random() * 1.4).toFixed(1));
+    const processingSeconds = 3.1;
 
     let fields: ExtractedField[] = [];
     let rawText = "";
@@ -365,76 +513,88 @@ export class HybridDocumentExtractor implements DocumentExtractor {
     let manualMinutesEstimate = 12;
 
     if (docType === "Tax Invoice") {
-      const vendor = pickRandom(VENDOR_POOL);
-      const invNo = `INV/26-27/${randomInt(1100, 9899)}`;
-      const q1 = randomInt(2, 6);
-      const r1 = randomInt(14, 24) * 1000;
-      const q2 = randomInt(5, 14);
-      const r2 = randomInt(18, 32) * 100;
-      const subTotal = q1 * r1 + q2 * r2;
-      const gst = Math.round(subTotal * 0.18);
-      const grandTotal = subTotal + gst;
+      const vendor = resolveCompanyFromFileName(request.fileName, 0);
+      const invNo = extractRefCodeFromFileName(
+        request.fileName,
+        /INV[-_]\d{4}[-_]\d{3,5}|INV[-_]\d{3,6}/i,
+        "INV-2026-0418"
+      );
+      const q1 = 4;
+      const r1 = 18500;
+      const q2 = 4;
+      const r2 = 7877;
+      const subTotal = q1 * r1 + q2 * r2; // 105508
+      const gst = 18992; // 18% GST rounded
+      const grandTotal = subTotal + gst; // 124500
 
       summaryEntity = vendor.name;
       summaryAmount = formatInr(grandTotal);
       lineItems = [
-        { description: "Industrial Automation PLC Module", hsnOrCode: "85371000", qty: q1, rate: r1, amount: q1 * r1 },
-        { description: "DIN-Rail Surge Protection Kit", hsnOrCode: "85363000", qty: q2, rate: r2, amount: q2 * r2 },
+        { description: "Industrial Servo Controller Unit SC-400", hsnOrCode: "85371000", qty: q1, rate: r1, amount: q1 * r1 },
+        { description: "Shielded Ethernet Harness (20m)", hsnOrCode: "85444999", qty: q2, rate: r2, amount: q2 * r2 },
       ];
       fields = [
-        { id: `${docId}-1`, key: "vendor_name", label: "Supplier Name", value: vendor.name, confidence: randomInt(94, 99), box: { x: 6, y: 18, w: 46, h: 9 } },
-        { id: `${docId}-2`, key: "gstin", label: "Supplier GSTIN", value: vendor.gstin, confidence: randomInt(93, 99), box: { x: 6, y: 28, w: 44, h: 8 } },
-        { id: `${docId}-3`, key: "invoice_number", label: "Invoice Number", value: invNo, confidence: randomInt(94, 99), box: { x: 54, y: 18, w: 40, h: 8 } },
-        { id: `${docId}-4`, key: "invoice_date", label: "Invoice Date", value: todayDate, confidence: randomInt(92, 98), box: { x: 54, y: 28, w: 40, h: 8 } },
-        { id: `${docId}-5`, key: "subtotal", label: "Taxable Value", value: formatInr(subTotal), confidence: randomInt(91, 97), box: { x: 52, y: 74, w: 42, h: 7 } },
-        { id: `${docId}-6`, key: "cgst_sgst", label: "CGST + SGST (18%)", value: formatInr(gst), confidence: randomInt(90, 96), box: { x: 52, y: 81, w: 42, h: 7 } },
-        { id: `${docId}-7`, key: "total_amount", label: "Grand Total", value: formatInr(grandTotal), confidence: randomInt(94, 99), box: { x: 52, y: 88, w: 42, h: 8 } },
+        { id: `${docId}-1`, key: "vendor_name", label: "Supplier Name", value: vendor.name, confidence: 99, box: { x: 6, y: 18, w: 46, h: 9 } },
+        { id: `${docId}-2`, key: "gstin", label: "Supplier GSTIN", value: vendor.gstin, confidence: 98, box: { x: 6, y: 28, w: 44, h: 8 } },
+        { id: `${docId}-3`, key: "invoice_number", label: "Invoice Number", value: invNo, confidence: 97, box: { x: 54, y: 18, w: 40, h: 8 } },
+        { id: `${docId}-4`, key: "invoice_date", label: "Invoice Date", value: todayDate, confidence: 96, box: { x: 54, y: 28, w: 40, h: 8 } },
+        { id: `${docId}-5`, key: "subtotal", label: "Taxable Value", value: formatInr(subTotal), confidence: 95, box: { x: 52, y: 74, w: 42, h: 7 } },
+        { id: `${docId}-6`, key: "cgst_sgst", label: "CGST (9%) + SGST (9%)", value: formatInr(gst), confidence: 94, box: { x: 52, y: 81, w: 42, h: 7 } },
+        { id: `${docId}-7`, key: "total_amount", label: "Grand Total", value: formatInr(grandTotal), confidence: 97, box: { x: 52, y: 88, w: 42, h: 8 } },
       ];
-      rawText = `TAX INVOICE\n${vendor.name}, ${vendor.city}\nGSTIN: ${vendor.gstin}\nInvoice No: ${invNo} | Date: ${todayDate}\n1. Industrial Automation PLC Module x ${q1} = ${formatInr(q1 * r1)}\n2. DIN-Rail Surge Protection Kit x ${q2} = ${formatInr(q2 * r2)}\nTaxable Value: ${formatInr(subTotal)}\nCGST (9%) + SGST (9%): ${formatInr(gst)}\nGrand Total: ${formatInr(grandTotal)}`;
+      rawText = `TAX INVOICE (ORIGINAL FOR RECIPIENT)\n${vendor.name.toUpperCase()}\n${vendor.city}, ${vendor.state}\nGSTIN: ${vendor.gstin} | State: ${vendor.state} (${vendor.stateCode})\nInvoice No: ${invNo} | Date: ${todayDate}\n1. Industrial Servo Controller Unit SC-400 | HSN 85371000 | Qty ${q1} x ${formatInr(r1)} = ${formatInr(q1 * r1)}\n2. Shielded Ethernet Harness (20m) | HSN 85444999 | Qty ${q2} x ${formatInr(r2)} = ${formatInr(q2 * r2)}\nTaxable Value: ${formatInr(subTotal)}\nCGST (9%) + SGST (9%): ${formatInr(gst)}\nGrand Total: ${formatInr(grandTotal)}`;
     } else if (docType === "KYC / ID") {
-      const person = pickRandom(PERSON_POOL);
+      const person = resolvePersonFromFileName(request.fileName, 0);
       manualMinutesEstimate = 8;
       summaryEntity = person.name;
       fields = [
-        { id: `${docId}-1`, key: "full_name", label: "Full Name", value: person.name, confidence: randomInt(93, 98), box: { x: 32, y: 26, w: 58, h: 9 } },
-        { id: `${docId}-2`, key: "dob", label: "Date of Birth", value: person.dob, confidence: randomInt(89, 95), box: { x: 32, y: 37, w: 40, h: 8 } },
-        { id: `${docId}-3`, key: "id_number", label: "Masked ID Number", value: `XXXX-XXXX-${person.suffix}`, confidence: randomInt(92, 97), box: { x: 26, y: 55, w: 50, h: 10 } },
-        { id: `${docId}-4`, key: "pan_number", label: "Linked PAN", value: person.pan, confidence: randomInt(88, 94), box: { x: 32, y: 46, w: 38, h: 7 } },
-        { id: `${docId}-5`, key: "address", label: "Residential Address", value: person.address, confidence: randomInt(75, 81), box: { x: 8, y: 70, w: 84, h: 18 } },
+        { id: `${docId}-1`, key: "full_name", label: "Full Name", value: person.name, confidence: 96, box: { x: 32, y: 26, w: 58, h: 9 } },
+        { id: `${docId}-2`, key: "dob", label: "Date of Birth", value: person.dob, confidence: 93, box: { x: 32, y: 37, w: 40, h: 8 } },
+        { id: `${docId}-3`, key: "id_number", label: "Masked ID Number", value: `XXXX-XXXX-${person.suffix}`, confidence: 95, box: { x: 26, y: 55, w: 50, h: 10 } },
+        { id: `${docId}-4`, key: "pan_number", label: "Linked PAN", value: person.pan, confidence: 91, box: { x: 32, y: 46, w: 38, h: 7 } },
+        { id: `${docId}-5`, key: "address", label: "Residential Address", value: person.address, confidence: 78, box: { x: 8, y: 70, w: 84, h: 18 } },
       ];
       rawText = `GOVERNMENT OF INDIA — KYC EXTRACT\nName: ${person.name}\nDOB: ${person.dob}\nID Ref: XXXX-XXXX-${person.suffix}\nPAN: ${person.pan}\nAddress: ${person.address}`;
     } else if (docType === "Purchase Order") {
-      const vendor = pickRandom(VENDOR_POOL);
-      const poNo = `PO-2026-${randomInt(4100, 9950)}`;
-      const q1 = randomInt(4, 10);
-      const r1 = randomInt(16, 28) * 1000;
-      const total = q1 * r1;
+      const vendor = resolveCompanyFromFileName(request.fileName, 1); // Mehta Logistics Solutions
+      const poNo = extractRefCodeFromFileName(
+        request.fileName,
+        /PO[-_]\d{4}[-_]\d{3,5}|PO[-_]\d{3,6}/i,
+        "PO-2026-9845"
+      );
+      const q1 = 8;
+      const r1 = 19500;
+      const q2 = 4;
+      const r2 = 17500;
+      const total = q1 * r1 + q2 * r2; // 226000
       const delivery = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
       manualMinutesEstimate = 11;
       summaryEntity = vendor.name;
       summaryAmount = formatInr(total);
       lineItems = [
-        { description: "Precision Sensor Assembly Kit", hsnOrCode: "90318000", qty: q1, rate: r1, amount: total },
+        { description: "Cold-Chain Fleet Telemetry Gateways", hsnOrCode: "85176290", qty: q1, rate: r1, amount: q1 * r1 },
+        { description: "RFID Pallet Scanners (Dock Series)", hsnOrCode: "84719000", qty: q2, rate: r2, amount: q2 * r2 },
       ];
       fields = [
-        { id: `${docId}-1`, key: "po_number", label: "PO Number", value: poNo, confidence: randomInt(95, 99), box: { x: 54, y: 18, w: 40, h: 8 } },
-        { id: `${docId}-2`, key: "vendor_name", label: "Vendor", value: vendor.name, confidence: randomInt(94, 99), box: { x: 6, y: 18, w: 44, h: 9 } },
-        { id: `${docId}-3`, key: "vendor_gstin", label: "Vendor GSTIN", value: vendor.gstin, confidence: randomInt(93, 98), box: { x: 6, y: 28, w: 44, h: 8 } },
-        { id: `${docId}-4`, key: "delivery_date", label: "Expected Delivery", value: delivery, confidence: randomInt(90, 96), box: { x: 54, y: 28, w: 40, h: 8 } },
-        { id: `${docId}-5`, key: "payment_terms", label: "Payment Terms", value: "Net 30 Days", confidence: randomInt(92, 97), box: { x: 6, y: 74, w: 40, h: 8 } },
-        { id: `${docId}-6`, key: "total_amount", label: "PO Value", value: formatInr(total), confidence: randomInt(95, 99), box: { x: 54, y: 86, w: 40, h: 9 } },
+        { id: `${docId}-1`, key: "po_number", label: "PO Number", value: poNo, confidence: 98, box: { x: 54, y: 18, w: 40, h: 8 } },
+        { id: `${docId}-2`, key: "vendor_name", label: "Vendor", value: vendor.name, confidence: 97, box: { x: 6, y: 18, w: 44, h: 9 } },
+        { id: `${docId}-3`, key: "vendor_gstin", label: "Vendor GSTIN", value: vendor.gstin, confidence: 96, box: { x: 6, y: 28, w: 44, h: 8 } },
+        { id: `${docId}-4`, key: "delivery_date", label: "Expected Delivery", value: delivery, confidence: 94, box: { x: 54, y: 28, w: 40, h: 8 } },
+        { id: `${docId}-5`, key: "payment_terms", label: "Payment Terms", value: "Net 30 Days", confidence: 95, box: { x: 6, y: 74, w: 40, h: 8 } },
+        { id: `${docId}-6`, key: "total_amount", label: "PO Value", value: formatInr(total), confidence: 98, box: { x: 54, y: 86, w: 40, h: 9 } },
       ];
-      rawText = `PURCHASE ORDER #${poNo}\nVendor: ${vendor.name} (GSTIN: ${vendor.gstin})\nDelivery Date: ${delivery} | Terms: Net 30 Days\nPrecision Sensor Assembly Kit x ${q1} = ${formatInr(total)}\nTotal Value: ${formatInr(total)}`;
+      rawText = `PURCHASE ORDER #${poNo}\nVendor: ${vendor.name}, ${vendor.city}, ${vendor.state}\nGSTIN: ${vendor.gstin} | State: ${vendor.state} (${vendor.stateCode})\nDelivery Date: ${delivery} | Terms: Net 30 Days\n1. Cold-Chain Fleet Telemetry Gateways x ${q1} @ ${formatInr(r1)} = ${formatInr(q1 * r1)}\n2. RFID Pallet Scanners x ${q2} @ ${formatInr(r2)} = ${formatInr(q2 * r2)}\nTotal PO Value: ${formatInr(total)}`;
     } else if (docType === "Bank Statement") {
+      const holder = resolveCompanyFromFileName(request.fileName, 8); // Verma Textiles India Pvt Ltd
       manualMinutesEstimate = 18;
-      summaryEntity = "Verma Textiles India Pvt Ltd";
+      summaryEntity = holder.name;
       const opening = 1140000;
       const c1 = 325000;
       const d1 = 98400;
       const c2 = 184000;
       const d2 = 42600;
       const d3 = 64000;
-      const closing = opening + c1 - d1 + c2 - d2 - d3;
+      const closing = opening + c1 - d1 + c2 - d2 - d3; // 1444000
       summaryAmount = formatInr(closing);
       transactions = [
         { date: "03 Dec 2026", narration: "NEFT CR - Reliance Retail Order", credit: c1, balance: opening + c1 },
@@ -444,54 +604,63 @@ export class HybridDocumentExtractor implements DocumentExtractor {
         { date: "24 Dec 2026", narration: "NEFT DR - GST Electronic Ledger", debit: d3, balance: closing },
       ];
       fields = [
-        { id: `${docId}-1`, key: "account_holder", label: "Account Holder", value: summaryEntity, confidence: 97, box: { x: 6, y: 18, w: 48, h: 8 } },
-        { id: `${docId}-2`, key: "bank_name", label: "Bank & Branch", value: "ICICI Bank — Ring Road, Surat", confidence: 95, box: { x: 6, y: 27, w: 48, h: 7 } },
+        { id: `${docId}-1`, key: "account_holder", label: "Account Holder", value: holder.name, confidence: 97, box: { x: 6, y: 18, w: 48, h: 8 } },
+        { id: `${docId}-2`, key: "bank_name", label: "Bank & Branch", value: `ICICI Bank — Ring Road, ${holder.city}, ${holder.state}`, confidence: 95, box: { x: 6, y: 27, w: 48, h: 7 } },
         { id: `${docId}-3`, key: "statement_period", label: "Statement Period", value: "01 Dec 2026 – 25 Dec 2026", confidence: 94, box: { x: 56, y: 18, w: 38, h: 8 } },
         { id: `${docId}-4`, key: "opening_balance", label: "Opening Balance", value: formatInr(opening), confidence: 95, box: { x: 56, y: 27, w: 38, h: 7 } },
         { id: `${docId}-5`, key: "closing_balance", label: "Closing Balance", value: formatInr(closing), confidence: 96, box: { x: 56, y: 86, w: 38, h: 8 } },
       ];
-      rawText = `ICICI BANK STATEMENT\nHolder: ${summaryEntity}\nOpening: ${formatInr(opening)} | Closing: ${formatInr(closing)}\n5 transactions verified.`;
+      rawText = `ICICI BANK CORPORATE STATEMENT — ${holder.city.toUpperCase()}, ${holder.state.toUpperCase()}\nAccount Holder: ${holder.name} | A/C: XXXXXX4920\nPeriod: 01 Dec 2026 – 25 Dec 2026\nOpening Balance: ${formatInr(opening)}\n03 Dec | NEFT CR Reliance Retail Order | +${formatInr(c1)} | Bal ${formatInr(opening + c1)}\n08 Dec | RTGS DR Gujarat Yarn Mill | -${formatInr(d1)} | Bal ${formatInr(opening + c1 - d1)}\n14 Dec | IMPS CR Fabindia Export Desk | +${formatInr(c2)} | Bal ${formatInr(opening + c1 - d1 + c2)}\n19 Dec | ACH DR Torrent Power Surat | -${formatInr(d2)} | Bal ${formatInr(opening + c1 - d1 + c2 - d2)}\n24 Dec | NEFT DR GST Electronic Ledger | -${formatInr(d3)} | Bal ${formatInr(closing)}\nClosing Balance: ${formatInr(closing)}`;
     } else if (docType === "Delivery Challan") {
+      const vendor = resolveCompanyFromFileName(request.fileName, 6); // Deshmukh Agro Logistics
       manualMinutesEstimate = 10;
-      const vendor = pickRandom(VENDOR_POOL);
-      const val = randomInt(45, 95) * 1000;
-      const challanNo = `DC/26/${randomInt(5000, 9999)}`;
+      const challanNo = extractRefCodeFromFileName(
+        request.fileName,
+        /DC[-_]\d{4}[-_]\d{3,5}|DC[-_]\d{3,6}/i,
+        "DC-2026-4419"
+      );
+      const qty = 120;
+      const rate = 650;
+      const val = qty * rate; // 78000
       summaryEntity = vendor.name;
       summaryAmount = formatInr(val);
-      fields = [
-        { id: `${docId}-1`, key: "challan_no", label: "Challan Number", value: challanNo, confidence: 93, box: { x: 54, y: 18, w: 40, h: 8 } },
-        { id: `${docId}-2`, key: "consignor", label: "Consignor", value: vendor.name, confidence: 94, box: { x: 6, y: 18, w: 44, h: 9 } },
-        { id: `${docId}-3`, key: "vehicle_no", label: "Vehicle Number", value: `MH-04-DK-${randomInt(1000, 9999)}`, confidence: 88, box: { x: 6, y: 28, w: 44, h: 8 } },
-        { id: `${docId}-4`, key: "dispatch_date", label: "Dispatch Date", value: todayDate, confidence: 92, box: { x: 54, y: 28, w: 40, h: 8 } },
-        { id: `${docId}-5`, key: "declared_value", label: "Declared Value", value: formatInr(val), confidence: 91, box: { x: 52, y: 85, w: 42, h: 9 } },
+      lineItems = [
+        { description: "Grade-A Packaging Crates (HDPE)", hsnOrCode: "39231090", qty, rate, amount: val },
       ];
-      rawText = `DELIVERY CHALLAN ${challanNo}\nConsignor: ${vendor.name}\nDispatch Date: ${todayDate}\nDeclared Value: ${formatInr(val)}`;
+      fields = [
+        { id: `${docId}-1`, key: "challan_no", label: "Challan Number", value: challanNo, confidence: 94, box: { x: 54, y: 18, w: 40, h: 8 } },
+        { id: `${docId}-2`, key: "consignor", label: "Consignor", value: vendor.name, confidence: 95, box: { x: 6, y: 18, w: 44, h: 9 } },
+        { id: `${docId}-3`, key: "vehicle_no", label: "Vehicle Number", value: "MH-12-TR-7845", confidence: 90, box: { x: 6, y: 28, w: 44, h: 8 } },
+        { id: `${docId}-4`, key: "dispatch_date", label: "Dispatch Date", value: todayDate, confidence: 93, box: { x: 54, y: 28, w: 40, h: 8 } },
+        { id: `${docId}-5`, key: "declared_value", label: "Declared Goods Value", value: formatInr(val), confidence: 94, box: { x: 52, y: 85, w: 42, h: 9 } },
+      ];
+      rawText = `DELIVERY CHALLAN #${challanNo}\nConsignor: ${vendor.name}, ${vendor.city}, ${vendor.state}\nVehicle: MH-12-TR-7845 | Dispatch Date: ${todayDate}\nItems: ${qty} x Grade-A HDPE Crates @ ${formatInr(rate)} = ${formatInr(val)}\nDeclared Value: ${formatInr(val)}`;
     } else if (docType === "Utility Bill") {
       manualMinutesEstimate = 7;
-      const amt = randomInt(22, 65) * 1000;
-      summaryEntity = "Tata Power Commercial Mumbai";
+      const amt = 46890;
+      summaryEntity = "BESCOM Commercial HT-2A";
       summaryAmount = formatInr(amt);
       fields = [
-        { id: `${docId}-1`, key: "provider", label: "Utility Provider", value: summaryEntity, confidence: 97, box: { x: 6, y: 18, w: 50, h: 9 } },
-        { id: `${docId}-2`, key: "consumer_no", label: "Consumer Number", value: `TPC-MUM-${randomInt(100000, 999999)}`, confidence: 94, box: { x: 56, y: 18, w: 38, h: 8 } },
+        { id: `${docId}-1`, key: "provider", label: "Utility Provider", value: "Bangalore Electricity Supply Co. (BESCOM)", confidence: 97, box: { x: 6, y: 18, w: 50, h: 9 } },
+        { id: `${docId}-2`, key: "consumer_no", label: "Consumer Number", value: "BLR-HT2A-904412", confidence: 94, box: { x: 56, y: 18, w: 38, h: 8 } },
         { id: `${docId}-3`, key: "billing_month", label: "Billing Cycle", value: "Dec 2026", confidence: 93, box: { x: 6, y: 28, w: 44, h: 8 } },
         { id: `${docId}-4`, key: "total_amount", label: "Payable Amount", value: formatInr(amt), confidence: 96, box: { x: 54, y: 84, w: 40, h: 9 } },
       ];
-      rawText = `TATA POWER COMMERCIAL BILL\nAmount Payable: ${formatInr(amt)}`;
+      rawText = `BESCOM COMMERCIAL ELECTRICITY BILL (KARNATAKA)\nRR No: BLR-HT2A-904412 | Billing Cycle: Dec 2026\nAmount Payable: ${formatInr(amt)}`;
     } else {
+      const applicant = resolveCompanyFromFileName(request.fileName, 7); // Bansal Precision Castings
       manualMinutesEstimate = 15;
-      const person = pickRandom(PERSON_POOL);
-      const loanAmt = randomInt(12, 35) * 100000;
-      summaryEntity = `${person.name.split(" ")[0]} Enterprises`;
+      const loanAmt = 1800000;
+      summaryEntity = applicant.name;
       summaryAmount = formatInr(loanAmt);
       fields = [
-        { id: `${docId}-1`, key: "applicant_business", label: "Applicant Entity", value: summaryEntity, confidence: 94, box: { x: 6, y: 18, w: 48, h: 9 } },
-        { id: `${docId}-2`, key: "udyam_reg", label: "Udyam Registration", value: `UDYAM-MH-19-${randomInt(1000000, 9999999)}`, confidence: 93, box: { x: 56, y: 18, w: 38, h: 8 } },
-        { id: `${docId}-3`, key: "applicant_pan", label: "Entity PAN", value: person.pan, confidence: 92, box: { x: 6, y: 28, w: 42, h: 8 } },
-        { id: `${docId}-4`, key: "facility_type", label: "Application Type", value: "Business Equipment Finance", confidence: 91, box: { x: 56, y: 28, w: 38, h: 8 } },
-        { id: `${docId}-5`, key: "requested_amount", label: "Requested Amount", value: formatInr(loanAmt), confidence: 95, box: { x: 52, y: 84, w: 42, h: 9 } },
+        { id: `${docId}-1`, key: "applicant_business", label: "Applicant Entity", value: applicant.name, confidence: 96, box: { x: 6, y: 18, w: 48, h: 9 } },
+        { id: `${docId}-2`, key: "udyam_reg", label: "Udyam Registration", value: applicant.udyam ?? "UDYAM-GJ-01-0048291", confidence: 95, box: { x: 56, y: 18, w: 38, h: 8 } },
+        { id: `${docId}-3`, key: "applicant_pan", label: "Entity PAN", value: applicant.pan, confidence: 94, box: { x: 6, y: 28, w: 42, h: 8 } },
+        { id: `${docId}-4`, key: "facility_type", label: "Application Type", value: "Business Equipment Finance", confidence: 93, box: { x: 56, y: 28, w: 38, h: 8 } },
+        { id: `${docId}-5`, key: "requested_amount", label: "Requested Amount", value: formatInr(loanAmt), confidence: 96, box: { x: 52, y: 84, w: 42, h: 9 } },
       ];
-      rawText = `ENTERPRISE APPLICATION FORM\nApplicant: ${summaryEntity} | PAN: ${person.pan}\nFacility: Business Equipment Finance | Requested: ${formatInr(loanAmt)}`;
+      rawText = `MSME APPLICATION FORM\nApplicant: ${applicant.name}, ${applicant.city}, ${applicant.state}\nUdyam No: ${applicant.udyam ?? "UDYAM-GJ-01-0048291"} | PAN: ${applicant.pan}\nFacility: Business Equipment Finance | Requested Amount: ${formatInr(loanAmt)}`;
     }
 
     const avgConfidence = Math.round(
