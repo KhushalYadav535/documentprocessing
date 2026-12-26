@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, UploadCloud } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, ArrowUp, ArrowUpRight, UploadCloud } from "lucide-react";
 import { BrandMark } from "@/components/atoms/BrandMark";
 import { Button } from "@/components/atoms/Button";
 import { Tooltip } from "@/components/atoms/Tooltip";
@@ -16,7 +17,41 @@ const SOLUTION_SUITES = [
   { name: "Predictive Ops Analytics", active: false },
 ];
 
+const WORKSPACE_LINKS = [
+  { label: "Operations Dashboard", href: "/dashboard" },
+  { label: "Upload & Scan", href: "/upload" },
+  { label: "Document Register", href: "/documents" },
+  { label: "Intelligent Search", href: "/search" },
+  { label: "Demo Controls", href: "/settings" },
+];
+
+const SECTION_LINKS = [
+  { label: "Pipeline Reel", href: "#live-flow-cinema" },
+  { label: "Architecture", href: "#how-it-works" },
+  { label: "Supported Schemas", href: "#solutions" },
+  { label: "Use Cases", href: "#use-cases" },
+  { label: "FAQ", href: "#faq" },
+];
+
 export function LandingCtaAndFooter() {
+  const wordmarkRef = useRef<HTMLDivElement>(null);
+  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
+
+  const handleWordmarkMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = wordmarkRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setSpot({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+      active: true,
+    });
+  };
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <>
       {/* Editorial Porcelain Final CTA Band */}
@@ -61,30 +96,34 @@ export function LandingCtaAndFooter() {
         </div>
       </section>
 
-      {/* Architectural Footer */}
-      <footer className="border-t border-border bg-surface pt-14 pb-10">
+      {/* Modern Awwwards Architectural Footer with Monumental Typographic Brandmark */}
+      <footer className="border-t border-border bg-surface pt-16 sm:pt-20 overflow-hidden">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-border">
-            <div className="md:col-span-5 space-y-3">
+          {/* Upper Architectural Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-border">
+            <div className="lg:col-span-4 space-y-5">
               <div className="flex items-center gap-2.5">
                 <span className="h-8 w-8 rounded-[9px] bg-ink text-white flex items-center justify-center">
                   <BrandMark className="h-4 w-4" />
                 </span>
-                <span className="text-base font-semibold text-ink tracking-tight">
+                <span className="text-sm font-semibold text-ink tracking-tight">
                   Sentient Digital
                 </span>
               </div>
-              <p className="text-sm text-muted max-w-sm leading-relaxed">
-                Enterprise automation suites engineered for high-compliance Indian finance, logistics, and lending operations.
+
+              <p className="text-sm text-muted max-w-xs leading-relaxed">
+                Enterprise automation suites built for Indian accounts payable, KYC onboarding, and credit underwriting.
               </p>
-              <p className="text-xs font-mono text-muted-light">
-                sentientdigital.in/solutions
-              </p>
+
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-ink-secondary">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                <span>Client Sandbox · Browser Local</span>
+              </div>
             </div>
 
-            <div className="md:col-span-4">
-              <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-muted mb-3.5">
-                Sentient Solution Suites
+            <div className="lg:col-span-3">
+              <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-muted mb-4">
+                Solution Suites
               </p>
               <ul className="space-y-2.5 text-sm">
                 {SOLUTION_SUITES.map((s) => (
@@ -92,12 +131,10 @@ export function LandingCtaAndFooter() {
                     {s.active && s.href ? (
                       <Link
                         href={s.href}
-                        className="font-medium text-ink hover:text-accent inline-flex items-center gap-2 transition-colors"
+                        className="group font-medium text-ink hover:text-accent inline-flex items-center gap-1.5 transition-colors"
                       >
                         <span>{s.name}</span>
-                        <span className="text-[10px] font-mono uppercase text-accent">
-                          Live
-                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-accent transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </Link>
                     ) : (
                       <Tooltip content="Coming soon — Document Automation live now">
@@ -111,41 +148,94 @@ export function LandingCtaAndFooter() {
               </ul>
             </div>
 
-            <div className="md:col-span-3">
-              <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-muted mb-3.5">
+            <div className="lg:col-span-3">
+              <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-muted mb-4">
                 Demo Workspace
               </p>
               <ul className="space-y-2.5 text-sm text-ink-secondary">
-                <li>
-                  <Link href="/dashboard" className="hover:text-ink transition-colors">
-                    Operations Dashboard
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/upload" className="hover:text-ink transition-colors">
-                    Upload &amp; Extract
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/documents" className="hover:text-ink transition-colors">
-                    Document Register
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/search" className="hover:text-ink transition-colors">
-                    Intelligent Search
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/settings" className="hover:text-ink transition-colors">
-                    Demo Controls
-                  </Link>
-                </li>
+                {WORKSPACE_LINKS.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="hover:text-ink transition-colors inline-flex items-center gap-1"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
+            </div>
+
+            <div className="lg:col-span-2 flex flex-col justify-between gap-6">
+              <div>
+                <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-muted mb-4">
+                  Index
+                </p>
+                <ul className="space-y-2.5 text-sm text-ink-secondary">
+                  {SECTION_LINKS.map((item) => (
+                    <li key={item.href}>
+                      <a href={item.href} className="hover:text-ink transition-colors">
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={scrollToTop}
+                className="inline-flex items-center gap-1.5 self-start text-xs font-mono uppercase tracking-[0.14em] text-muted hover:text-ink transition-colors cursor-pointer"
+              >
+                <span>Top</span>
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
+          {/* Monumental Awwwards Oversized Brand Typography */}
+          <div
+            ref={wordmarkRef}
+            onMouseMove={handleWordmarkMove}
+            onMouseLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
+            className="relative py-10 sm:py-14 select-none overflow-hidden"
+          >
+            {/* Subtle cursor-following accent radial highlight */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+              style={{
+                opacity: spot.active ? 0.55 : 0,
+                background: `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, var(--sd-accent-tint), transparent 68%)`,
+              }}
+            />
+
+            <motion.div
+              initial={{ y: 28, opacity: 0.3 }}
+              whileInView={{ y: 0, opacity: 1 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+            >
+              <p
+                aria-label="Sentient Digital"
+                className="w-full text-[clamp(36px,10.6vw,154px)] leading-[0.9] tracking-[-0.045em] font-semibold text-ink whitespace-nowrap"
+              >
+                Sentient{" "}
+                <span className="font-serif italic font-normal text-accent">
+                  Digital
+                </span>
+              </p>
+            </motion.div>
+
+            <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono uppercase tracking-[0.16em] text-muted-light">
+              <span>sentientdigital.in / solutions</span>
+              <span>GSTIN · KYC · PO · LEDGER INTELLIGENCE</span>
+            </div>
+          </div>
+
+          {/* Bottom Hairline Legal & Disclaimer Bar */}
+          <div className="border-t border-border py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
             <p>Demo environment — sample data, no real documents are processed.</p>
             <p>© {new Date().getFullYear()} Sentient Digital. All rights reserved.</p>
           </div>
