@@ -85,6 +85,15 @@ export function parseSearchQuery(rawQuery: string): ParsedQuery {
   } else if (/\bloan\b|\bforms?\b|\bapplications?\b/i.test(working)) {
     parsed.docType = "Form / Application";
     working = working.replace(/\bloan\b|\bforms?\b|\bapplications?\b/gi, " ");
+  } else if (/\bcontracts?\b|\blegal\b|\bnda\b|\blease\b/i.test(working)) {
+    parsed.docType = "Contract / Legal";
+    working = working.replace(/\bcontracts?\b|\blegal\b|\bnda\b|\blease\b/gi, " ");
+  } else if (/\bresumes?\b|\bcv\b/i.test(working)) {
+    parsed.docType = "Resume / CV";
+    working = working.replace(/\bresumes?\b|\bcv\b/gi, " ");
+  } else if (/\bmedical\b|\blab\b/i.test(working)) {
+    parsed.docType = "Medical Report";
+    working = working.replace(/\bmedical\b|\blab\b/gi, " ");
   }
 
   const stopWords = new Set(["gstin", "with", "for", "and", "the", "of", "in", "by", "show", "find", "all"]);

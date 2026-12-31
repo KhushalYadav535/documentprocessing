@@ -40,7 +40,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-101-2",
           key: "gstin",
           label: "Supplier GSTIN",
-          value: "23AAKCS4821F1Z5",
+          value: "23AAKCS4821F1ZJ",
           confidence: 98,
           box: { x: 6, y: 28, w: 44, h: 8 },
         },
@@ -90,13 +90,40 @@ export function createSeedDocuments(): DocumentRecord[] {
         { description: "Shielded Ethernet Harness (20m)", hsnOrCode: "85444999", qty: 4, rate: 7877, amount: 31508 },
       ],
       validations: [
-        { id: "v-101-1", label: "GSTIN checksum & format", passed: true, note: "23AAKCS4821F1Z5 matches 15-character GSTIN specification (Madhya Pradesh 23)." },
+        { id: "v-101-1", label: "GSTIN checksum & format", passed: true, note: "23AAKCS4821F1ZJ passes GSTN Mod-36 checksum & 15-character format (Madhya Pradesh 23)." },
         { id: "v-101-2", label: "Taxable + GST = Grand Total", passed: true, note: "₹1,05,508 + ₹18,992 (18% GST) reconciles exactly to ₹1,24,500." },
         { id: "v-101-3", label: "Invoice date sanity check", passed: true, note: "2026-12-24 is within active FY 2026-27 and not in the future." },
         { id: "v-101-4", label: "Duplicate invoice guard", passed: true, note: "No prior entry found for INV-2026-0412." },
       ],
       rawText:
-        "TAX INVOICE (ORIGINAL FOR RECIPIENT)\nSHARMA TRADERS PVT LTD\nPlot 42, Govindpura Industrial Area, Bhopal, Madhya Pradesh - 462023\nGSTIN: 23AAKCS4821F1Z5 | State: Madhya Pradesh (23)\nInvoice No: INV-2026-0412 | Date: 2026-12-24\n1. Industrial Servo Controller Unit SC-400 | HSN 85371000 | Qty 4 x ₹18,500 = ₹74,000\n2. Shielded Ethernet Harness (20m) | HSN 85444999 | Qty 4 x ₹7,877 = ₹31,508\nTaxable Value: ₹1,05,508\nCGST @ 9%: ₹9,496 | SGST @ 9%: ₹9,496\nGrand Total: ₹1,24,500",
+        "TAX INVOICE (ORIGINAL FOR RECIPIENT)\nSHARMA TRADERS PVT LTD\nPlot 42, Govindpura Industrial Area, Bhopal, Madhya Pradesh - 462023\nGSTIN: 23AAKCS4821F1ZJ | State: Madhya Pradesh (23)\nInvoice No: INV-2026-0412 | Date: 2026-12-24\n1. Industrial Servo Controller Unit SC-400 | HSN 85371000 | Qty 4 x ₹18,500 = ₹74,000\n2. Shielded Ethernet Harness (20m) | HSN 85444999 | Qty 4 x ₹7,877 = ₹31,508\nTaxable Value: ₹1,05,508\nCGST @ 9%: ₹9,496 | SGST @ 9%: ₹9,496\nGrand Total: ₹1,24,500",
+      forensics: {
+        sha256: "e8f3c19a47b2d604e18f75209a3c44b8f1926e3d0a7c1528b940f2d7e6c3a101",
+        producer: "TallyPrime 4.1 (Build 2409)",
+        creator: "Tally ERP Billing Exporter",
+        creationDate: daysAgoIso(0, 11, 10),
+        modDate: daysAgoIso(0, 11, 10),
+        revisionCount: 1,
+        tamperingRisk: "Low",
+        tamperFlags: [],
+        sharpnessScore: 96,
+        brightnessScore: 84,
+      },
+      decodedCodes: [
+        {
+          format: "GST e-Invoice Signed QR",
+          kind: "gst_einvoice",
+          rawValue: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJTZWxsZXJHc3RpbiI6IjIzQUFLQ1M0ODIxRjFaSiIsIkJ1eWVyR3N0aW4iOiIyN0FBQ0NTODkxMUExWjUiLCJEb2NObyI6IklOVi0yMDI2LTA0MTIiLCJEb2NEdCI6IjI0LzEyLzIwMjYiLCJUb3RWYWwiOjEyNDUwMCwiSXJuIjoiN2YwMjkxYThiNzNjNDk2MGExYjJjM2Q0ZTVmNjc4OTAxMjM0NTY3ODkwYWJjZGVmIn0.sig_demo_nic_irp",
+          parsedFields: {
+            SellerGstin: "23AAKCS4821F1ZJ",
+            BuyerGstin: "27AACCS8911A1Z5",
+            DocNo: "INV-2026-0412",
+            DocDt: "24/12/2026",
+            TotVal: "124500",
+            Irn: "7f0291a8b73c4960a1b2c3d4e5f678901234567890abcdef",
+          },
+        },
+      ],
       auditTrail: [
         { id: "a-101-1", action: "Uploaded", timestamp: daysAgoIso(0, 11, 13), actor: "Meera Joshi (AP Desk)", detail: "Uploaded Sharma_Traders_INV-2026-0412.pdf (412 KB)" },
         { id: "a-101-2", action: "Processed", timestamp: daysAgoIso(0, 11, 14), actor: "Sentient OCR Engine v3.4", detail: "Extracted 7 fields with 96% average confidence in 3.1s" },
@@ -162,6 +189,15 @@ export function createSeedDocuments(): DocumentRecord[] {
       ],
       rawText:
         "GOVERNMENT OF INDIA — KYC EXTRACT\nName: Rohan Arvind Kulkarni\nDOB: 1991-08-14 | Gender: Male\nVID / Ref: XXXX-XXXX-4821\nLinked PAN: BLDPK7419M\nAddress: Flat 604, Sahyadri Residency, Paud Road, Kothrud, Pune, Maharashtra - 411038",
+      forensics: {
+        sha256: "b4a21d089e55c731a60d8e441c2f7b9a81e306d55429f0b173c8a4d21e609102",
+        tamperingRisk: "Low",
+        tamperFlags: [],
+        sharpnessScore: 71,
+        brightnessScore: 79,
+        aadhaarVerhoeffChecked: true,
+        aadhaarVerhoeffPassed: true,
+      },
       auditTrail: [
         { id: "a-102-1", action: "Uploaded", timestamp: daysAgoIso(0, 9, 44), actor: "Onboarding API", detail: "Uploaded Aadhaar_KYC_Rohan_Kulkarni.jpg (285 KB)" },
         { id: "a-102-2", action: "Processed", timestamp: daysAgoIso(0, 9, 45), actor: "Sentient OCR Engine v3.4", detail: "Flagged 'Needs Review': Address field confidence 76% < 85% threshold" },
@@ -200,7 +236,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-103-3",
           key: "vendor_gstin",
           label: "Vendor GSTIN",
-          value: "27AABCM9124K1Z2",
+          value: "27AABCM9124K1Z9",
           confidence: 97,
           box: { x: 6, y: 28, w: 44, h: 8 },
         },
@@ -234,12 +270,12 @@ export function createSeedDocuments(): DocumentRecord[] {
         { description: "RFID Pallet Scanners (Dock Series)", hsnOrCode: "84719000", qty: 5, rate: 17800, amount: 89000 },
       ],
       validations: [
-        { id: "v-103-1", label: "Vendor GSTIN valid", passed: true, note: "27AABCM9124K1Z2 verified against Maharashtra state code 27." },
+        { id: "v-103-1", label: "Vendor GSTIN valid", passed: true, note: "27AABCM9124K1Z9 passes GSTN Mod-36 checksum & verified against Maharashtra state code 27." },
         { id: "v-103-2", label: "Line items match PO value", passed: true, note: "₹1,95,000 + ₹89,000 = ₹2,84,000 exact match." },
         { id: "v-103-3", label: "Duplicate PO check", passed: true, note: "PO-2026-9821 is unique across register." },
       ],
       rawText:
-        "PURCHASE ORDER #PO-2026-9821\nVendor: Mehta Logistics Solutions, Bhiwandi, Maharashtra\nGSTIN: 27AABCM9124K1Z2 | State: Maharashtra (27)\nDelivery By: 2027-01-08 | Terms: Net 30 Days\nItem 1: Cold-Chain Fleet Telemetry Gateways x 10 = ₹1,95,000\nItem 2: RFID Pallet Scanners x 5 = ₹89,000\nTotal PO Value: ₹2,84,000",
+        "PURCHASE ORDER #PO-2026-9821\nVendor: Mehta Logistics Solutions, Bhiwandi, Maharashtra\nGSTIN: 27AABCM9124K1Z9 | State: Maharashtra (27)\nDelivery By: 2027-01-08 | Terms: Net 30 Days\nItem 1: Cold-Chain Fleet Telemetry Gateways x 10 = ₹1,95,000\nItem 2: RFID Pallet Scanners x 5 = ₹89,000\nTotal PO Value: ₹2,84,000",
       auditTrail: [
         { id: "a-103-1", action: "Uploaded", timestamp: daysAgoIso(1, 15, 20), actor: "Vikram Nair (Procurement)", detail: "Uploaded Mehta_Logistics_PO-2026-9821.pdf (340 KB)" },
         { id: "a-103-2", action: "Processed", timestamp: daysAgoIso(1, 15, 22), actor: "Sentient OCR Engine v3.4", detail: "Extracted 6 fields with 97% confidence in 3.0s" },
@@ -344,7 +380,7 @@ export function createSeedDocuments(): DocumentRecord[] {
           id: "f-105-2",
           key: "gstin",
           label: "Supplier GSTIN",
-          value: "32AAACN7731D1Z9",
+          value: "32AAACN7731D1ZW",
           confidence: 98,
           box: { x: 6, y: 28, w: 44, h: 8 },
         },
@@ -393,12 +429,12 @@ export function createSeedDocuments(): DocumentRecord[] {
         { description: "Hematology Reagent Kit (500 Tests)", hsnOrCode: "38220090", qty: 6, rate: 25000, amount: 150000 },
       ],
       validations: [
-        { id: "v-105-1", label: "GSTIN checksum & format", passed: true, note: "32AAACN7731D1Z9 valid for Kerala (32)." },
+        { id: "v-105-1", label: "GSTIN checksum & format", passed: true, note: "32AAACN7731D1ZW passes GSTN Mod-36 checksum & valid for Kerala (32)." },
         { id: "v-105-2", label: "Taxable + IGST = Grand Total", passed: true, note: "₹1,50,000 + ₹18,000 (12% IGST) = ₹1,68,000." },
         { id: "v-105-3", label: "Duplicate invoice guard", passed: true, note: "No duplicate invoice detected." },
       ],
       rawText:
-        "TAX INVOICE — NAIR HEALTHCARE DIAGNOSTICS\nKochi Biotech Park, Ernakulam, Kerala - 682030\nGSTIN: 32AAACN7731D1Z9 | State: Kerala (32)\nInvoice No: INV-8892 | Date: 2026-12-20\nHematology Reagent Kit x 6 @ ₹25,000 = ₹1,50,000\nIGST @ 12% = ₹18,000\nGrand Total: ₹1,68,000",
+        "TAX INVOICE — NAIR HEALTHCARE DIAGNOSTICS\nKochi Biotech Park, Ernakulam, Kerala - 682030\nGSTIN: 32AAACN7731D1ZW | State: Kerala (32)\nInvoice No: INV-8892 | Date: 2026-12-20\nHematology Reagent Kit x 6 @ ₹25,000 = ₹1,50,000\nIGST @ 12% = ₹18,000\nGrand Total: ₹1,68,000",
       auditTrail: [
         { id: "a-105-1", action: "Uploaded", timestamp: daysAgoIso(3, 16, 39), actor: "Hospital AP Portal", detail: "Uploaded Nair_Healthcare_INV-8892.pdf" },
         { id: "a-105-2", action: "Processed", timestamp: daysAgoIso(3, 16, 40), actor: "Sentient OCR Engine v3.4", detail: "Auto-classified as Tax Invoice (98% confidence)" },
@@ -672,9 +708,25 @@ export function createSeedDocuments(): DocumentRecord[] {
       validations: [
         { id: "v-109-1", label: "GSTIN checksum & format", passed: false, note: "07INVALID821F1Z failed 15-character GSTIN pattern check." },
         { id: "v-109-2", label: "Line items match document total", passed: false, note: "Line subtotal ₹75,762 + 18% GST = ₹89,399 (minor rounding mismatch vs ₹89,400)." },
+        { id: "v-109-3", label: "Document tamper forensics", passed: false, note: "PDF producer flagged Canva Web PDF Exporter v2.14 with 2 incremental %%EOF save revisions." },
       ],
       rawText:
         "TAX INVOICE — APEX TECH HARDWARE CO., NEW DELHI\nGSTIN: 07INVALID821F1Z | Inv: INV-0194 | Date: 2026-12-15\nEnterprise Rack Switch 24-Port x 3 @ ₹25,254 = ₹75,762\nTotal: ₹89,400",
+      forensics: {
+        sha256: "9d71e4c028a3b519f642c8e10d7a39b452e81c6f309a742b18d5e3f904c2b109",
+        producer: "Canva Web PDF Exporter v2.14",
+        creator: "Canva Design Studio",
+        creationDate: daysAgoIso(8, 11, 42),
+        modDate: daysAgoIso(8, 12, 11),
+        revisionCount: 2,
+        tamperingRisk: "High",
+        tamperFlags: [
+          "PDF generated or edited using design software (Canva Web PDF Exporter v2.14) instead of ERP/accounting software.",
+          "Detected 2 incremental %%EOF PDF save revisions after initial creation.",
+        ],
+        sharpnessScore: 88,
+        brightnessScore: 91,
+      },
       auditTrail: [
         { id: "a-109-1", action: "Uploaded", timestamp: daysAgoIso(8, 12, 14), actor: "Vendor Portal", detail: "Uploaded Apex_Tech_Hardware_INV-0194.pdf" },
         { id: "a-109-2", action: "Processed", timestamp: daysAgoIso(8, 12, 15), actor: "Sentient OCR Engine v3.4", detail: "Validation failed on GSTIN syntax" },

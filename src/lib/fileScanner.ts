@@ -1,7 +1,21 @@
 "use client";
 
-import { BoundingBoxHint, ExtractionSource } from "./types";
+import {
+  BoundingBoxHint,
+  DecodedCodePayload,
+  DocumentForensics,
+  ExtractionSource,
+  OcrLanguageCode,
+} from "./types";
 import { tokens } from "./tokens";
+import {
+  analyzeCanvasQuality,
+  analyzePdfBytesForensics,
+  computeFileSha256,
+  scanCanvasCodes,
+} from "./forensics";
+
+// Browser-only universal scanner supporting PDF, Images (multi-lang OCR), DOCX, XLSX/CSV, EML, HTML, Text, QR/Barcode & Forensics.
 
 export interface ScannedLine {
   text: string;
@@ -16,9 +30,10 @@ export interface BrowserScanResult {
   pageCount: number;
   extractionSource: ExtractionSource;
   scanSeconds: number;
+  ocrLanguage?: OcrLanguageCode;
+  forensics?: DocumentForensics;
+  decodedCodes?: DecodedCodePayload[];
 }
-
-// Browser-only client scanner supporting PDFs (pdfjs-dist), images (tesseract.js), and plain text.
 
 function canvasToCompactJpeg(canvas: HTMLCanvasElement, maxWidth = 760): string | undefined {
   try {
@@ -39,12 +54,13 @@ function canvasToCompactJpeg(canvas: HTMLCanvasElement, maxWidth = 760): string 
 
 async function runTesseractWithTimeout(
   canvas: HTMLCanvasElement,
-  timeoutMs = 14000
+  ocrLanguage: OcrLanguageCode = "eng",
+  timeoutMs = 20000
 ): Promise<{ text: string; lines: ScannedLine[] } | null> {
   try {
     const { createWorker } = await import("tesseract.js");
     const workerPromise = (async () => {
-      const worker = await createWorker("eng");
+      const worker = await createWorker(ocrLanguage);
       try {
         const result = await worker.recognize(canvas);
         const text = result.data.text ?? "";
@@ -52,7 +68,6 @@ async function runTesseractWithTimeout(
         const h = canvas.height || 1;
         const ocrLines: ScannedLine[] = [];
 
-        // Extract line text + bbox cleanly if blocks/lines exist
         const blocks = result.data.blocks ?? [];
         for (const block of blocks) {
           for (const para of block.paragraphs ?? []) {
@@ -97,24 +112,30 @@ async function runTesseractWithTimeout(
   }
 }
 
-async function scanPdfFile(file: File): Promise<BrowserScanResult> {
+async function scanPdfFile(
+  file: File,
+  ocrLanguage: OcrLanguageCode,
+  sha256?: string
+): Promise<BrowserScanResult> {
   const started = performance.now();
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
   const arrayBuffer = await file.arrayBuffer();
+  const pdfMetaForensics = analyzePdfBytesForensics(arrayBuffer);
+
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) });
   const pdf = await loadingTask.promise;
 
   const pageCount = pdf.numPages;
-  const pagesToRead = Math.min(pageCount, 5);
+  const pagesToRead = Math.min(pageCount, 8);
   const allLines: ScannedLine[] = [];
   let previewImageUrl: string | undefined;
   let page1Canvas: HTMLCanvasElement | undefined;
 
   for (let p = 1; p <= pagesToRead; p++) {
     const page = await pdf.getPage(p);
-    const viewport = page.getViewport({ scale: 1.35 });
+    const viewport = page.getViewport({ scale: 1.5 });
 
     if (p === 1) {
       const canvas = document.createElement("canvas");
@@ -138,7 +159,6 @@ async function scanPdfFile(file: File): Promise<BrowserScanResult> {
     const pw = baseViewport.width || 600;
     const ph = baseViewport.height || 800;
 
-    // Group items into horizontal lines using PDF y coordinate
     interface Bucket {
       yPdf: number;
       items: { str: string; x: number; y: number; w: number; h: number }[];
@@ -165,7 +185,6 @@ async function scanPdfFile(file: File): Promise<BrowserScanResult> {
       });
     }
 
-    // Sort top-to-bottom (higher yPdf first in PDF coords)
     buckets.sort((a, b) => b.yPdf - a.yPdf);
 
     for (const bucket of buckets) {
@@ -211,16 +230,28 @@ async function scanPdfFile(file: File): Promise<BrowserScanResult> {
 
   let rawText = allLines.map((l) => l.text).join("\n");
   let extractionSource: ExtractionSource = "Real PDF Scan";
+  let decodedCodes: DecodedCodePayload[] = [];
+  let quality: { sharpnessScore: number; brightnessScore: number } | undefined;
 
-  // If scanned/image-only PDF (little or no selectable text), try browser OCR on page 1
+  if (page1Canvas) {
+    quality = analyzeCanvasQuality(page1Canvas);
+    decodedCodes = await scanCanvasCodes(page1Canvas);
+  }
+
   if (rawText.trim().length < 30 && page1Canvas) {
-    const ocr = await runTesseractWithTimeout(page1Canvas, 15000);
-    if (ocr && ocr.text.trim().length >= 20) {
+    const ocr = await runTesseractWithTimeout(page1Canvas, ocrLanguage, 20000);
+    if (ocr && ocr.text.trim().length >= 15) {
       rawText = ocr.text;
       allLines.splice(0, allLines.length, ...ocr.lines);
       extractionSource = "Real OCR Scan";
     }
   }
+
+  const forensics: DocumentForensics = {
+    sha256,
+    ...pdfMetaForensics,
+    ...(quality ?? {}),
+  };
 
   return {
     rawText,
@@ -228,11 +259,18 @@ async function scanPdfFile(file: File): Promise<BrowserScanResult> {
     previewImageUrl,
     pageCount,
     extractionSource,
+    ocrLanguage,
+    forensics,
+    decodedCodes: decodedCodes.length > 0 ? decodedCodes : undefined,
     scanSeconds: Number(((performance.now() - started) / 1000).toFixed(2)),
   };
 }
 
-async function scanImageFile(file: File): Promise<BrowserScanResult> {
+async function scanImageFile(
+  file: File,
+  ocrLanguage: OcrLanguageCode,
+  sha256?: string
+): Promise<BrowserScanResult> {
   const started = performance.now();
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -248,7 +286,7 @@ async function scanImageFile(file: File): Promise<BrowserScanResult> {
     image.src = dataUrl;
   });
 
-  const maxDim = 1100;
+  const maxDim = 1200;
   const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -259,25 +297,186 @@ async function scanImageFile(file: File): Promise<BrowserScanResult> {
   }
 
   const previewImageUrl = canvasToCompactJpeg(canvas, 760);
-  const ocr = await runTesseractWithTimeout(canvas, 15000);
+  const quality = analyzeCanvasQuality(canvas);
+  const decodedCodes = await scanCanvasCodes(canvas);
+  const ocr = await runTesseractWithTimeout(canvas, ocrLanguage, 20000);
+
+  const tamperFlags: string[] = [];
+  if (quality.sharpnessScore < 28) {
+    tamperFlags.push(
+      `Low scan sharpness (${quality.sharpnessScore}/100) — text blur may reduce OCR certainty.`
+    );
+  }
 
   return {
     rawText: ocr?.text ?? "",
     lines: ocr?.lines ?? [],
     previewImageUrl,
     pageCount: 1,
-    extractionSource: ocr && ocr.text.trim().length >= 15 ? "Real OCR Scan" : "Simulated Sample",
+    extractionSource:
+      ocr && ocr.text.trim().length >= 15 ? "Real OCR Scan" : "Simulated Sample",
+    ocrLanguage,
+    forensics: {
+      sha256,
+      tamperingRisk: "Low",
+      tamperFlags,
+      sharpnessScore: quality.sharpnessScore,
+      brightnessScore: quality.brightnessScore,
+    },
+    decodedCodes: decodedCodes.length > 0 ? decodedCodes : undefined,
     scanSeconds: Number(((performance.now() - started) / 1000).toFixed(2)),
   };
 }
 
-export async function scanBrowserFile(file: File): Promise<BrowserScanResult> {
-  const lower = file.name.toLowerCase();
+async function scanDocxFile(file: File, sha256?: string): Promise<BrowserScanResult> {
+  const started = performance.now();
+  const mammoth = await import("mammoth");
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  const rawText = (result.value ?? "").trim();
+  const lines: ScannedLine[] = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((text, idx) => ({
+      text,
+      page: 1,
+      box: { x: 6, y: Math.min(90, 12 + idx * 4.5), w: 86, h: 4 },
+    }));
 
-  // Plain text / structured text formats
+  return {
+    rawText,
+    lines,
+    pageCount: Math.max(1, Math.ceil(lines.length / 38)),
+    extractionSource: "Real DOCX Parse",
+    forensics: { sha256, tamperingRisk: "Low", tamperFlags: [] },
+    scanSeconds: Number(((performance.now() - started) / 1000).toFixed(2)),
+  };
+}
+
+async function scanSpreadsheetFile(
+  file: File,
+  sha256?: string
+): Promise<BrowserScanResult> {
+  const started = performance.now();
+  const XLSX = await import("xlsx");
+  const arrayBuffer = await file.arrayBuffer();
+  const workbook = XLSX.read(arrayBuffer, { type: "array" });
+
+  const sheetTexts: string[] = [];
+  const allLines: ScannedLine[] = [];
+
+  workbook.SheetNames.slice(0, 5).forEach((sheetName, sheetIdx) => {
+    const sheet = workbook.Sheets[sheetName];
+    if (!sheet) return;
+    const rows = XLSX.utils.sheet_to_json<(string | number | boolean | null)[]>(sheet, {
+      header: 1,
+      raw: false,
+    });
+    sheetTexts.push(`--- Sheet: ${sheetName} ---`);
+    allLines.push({ text: `Sheet: ${sheetName}`, page: sheetIdx + 1 });
+
+    rows.slice(0, 120).forEach((row) => {
+      const cells = row
+        .map((c) => (c === null || c === undefined ? "" : String(c).trim()))
+        .filter(Boolean);
+      if (cells.length === 0) return;
+      const lineStr = cells.join("  |  ");
+      sheetTexts.push(lineStr);
+      allLines.push({ text: lineStr, page: sheetIdx + 1 });
+    });
+  });
+
+  return {
+    rawText: sheetTexts.join("\n"),
+    lines: allLines,
+    pageCount: Math.max(1, workbook.SheetNames.length),
+    extractionSource: "Real XLSX Parse",
+    forensics: { sha256, tamperingRisk: "Low", tamperFlags: [] },
+    scanSeconds: Number(((performance.now() - started) / 1000).toFixed(2)),
+  };
+}
+
+function parseEmailOrHtmlText(raw: string, isEmail: boolean): string {
+  if (isEmail) {
+    const splitIdx = raw.search(/\r?\n\r?\n/);
+    const headerBlock = splitIdx >= 0 ? raw.slice(0, splitIdx) : "";
+    const bodyBlock = splitIdx >= 0 ? raw.slice(splitIdx + 2) : raw;
+
+    const keptHeaders = headerBlock
+      .split(/\r?\n/)
+      .filter((l) => /^(From|To|Subject|Date):/i.test(l.trim()));
+
+    const cleanedBody = bodyBlock
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+
+    return [...keptHeaders, "", cleanedBody].filter(Boolean).join("\n");
+  }
+
+  return raw
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<\/(p|div|tr|li|h[1-6]|br)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+
+export async function scanBrowserFile(
+  file: File,
+  ocrLanguage: OcrLanguageCode = "eng"
+): Promise<BrowserScanResult> {
+  const lower = file.name.toLowerCase();
+  const sha256 = await computeFileSha256(await file.arrayBuffer());
+
+  if (
+    lower.endsWith(".docx") ||
+    file.type ===
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return scanDocxFile(file, sha256);
+  }
+
+  if (
+    /\.(xlsx|xls|ods)$/i.test(lower) ||
+    file.type.includes("spreadsheet") ||
+    file.type.includes("excel")
+  ) {
+    return scanSpreadsheetFile(file, sha256);
+  }
+
+  if (lower.endsWith(".eml") || lower.endsWith(".html") || lower.endsWith(".htm")) {
+    const started = performance.now();
+    const raw = await file.text();
+    const isEml = lower.endsWith(".eml");
+    const rawText = parseEmailOrHtmlText(raw, isEml);
+    const lines: ScannedLine[] = rawText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((text, idx) => ({
+        text,
+        page: 1,
+        box: { x: 6, y: Math.min(90, 12 + idx * 4.5), w: 86, h: 4 },
+      }));
+    return {
+      rawText,
+      lines,
+      pageCount: 1,
+      extractionSource: isEml ? "Real Email Parse" : "Real Text Parse",
+      forensics: { sha256, tamperingRisk: "Low", tamperFlags: [] },
+      scanSeconds: Number(((performance.now() - started) / 1000).toFixed(2)),
+    };
+  }
+
   if (
     file.type.startsWith("text/") ||
-    /\.(txt|csv|json|md|xml|log|eml)$/i.test(lower)
+    /\.(txt|csv|json|md|xml|log)$/i.test(lower)
   ) {
     const started = performance.now();
     const rawText = await file.text();
@@ -295,21 +494,20 @@ export async function scanBrowserFile(file: File): Promise<BrowserScanResult> {
       lines,
       pageCount: 1,
       extractionSource: "Real Text Parse",
+      forensics: { sha256, tamperingRisk: "Low", tamperFlags: [] },
       scanSeconds: Number(((performance.now() - started) / 1000).toFixed(2)),
     };
   }
 
-  // PDF files
   if (file.type === "application/pdf" || lower.endsWith(".pdf")) {
-    return scanPdfFile(file);
+    return scanPdfFile(file, ocrLanguage, sha256);
   }
 
-  // Image files (PNG, JPG, WebP)
   if (
     file.type.startsWith("image/") ||
     /\.(png|jpe?g|webp|bmp)$/i.test(lower)
   ) {
-    return scanImageFile(file);
+    return scanImageFile(file, ocrLanguage, sha256);
   }
 
   return {
@@ -317,6 +515,7 @@ export async function scanBrowserFile(file: File): Promise<BrowserScanResult> {
     lines: [],
     pageCount: 1,
     extractionSource: "Simulated Sample",
+    forensics: { sha256, tamperingRisk: "Low", tamperFlags: [] },
     scanSeconds: 0.4,
   };
 }

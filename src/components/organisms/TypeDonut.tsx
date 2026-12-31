@@ -16,6 +16,10 @@ const TYPE_COLOR_VARS: Record<DocumentType, string> = {
   "Utility Bill": "var(--sd-warning)",
   "Delivery Challan": "var(--sd-accent-hover)",
   "Form / Application": "var(--sd-muted-light)",
+  "Contract / Legal": "var(--sd-ink)",
+  "Resume / CV": "var(--sd-cyan-hover)",
+  "Medical Report": "var(--sd-success-ink)",
+  "Custom Schema": "var(--sd-accent)",
 };
 
 export function TypeDonut({ documents }: TypeDonutProps) {

@@ -56,6 +56,10 @@ export function FilterBar({
             { label: "Utility Bill", value: "Utility Bill" },
             { label: "Delivery Challan", value: "Delivery Challan" },
             { label: "Form / Application", value: "Form / Application" },
+            { label: "Contract / Legal", value: "Contract / Legal" },
+            { label: "Resume / CV", value: "Resume / CV" },
+            { label: "Medical Report", value: "Medical Report" },
+            { label: "Custom Schema", value: "Custom Schema" },
           ]}
         />
 

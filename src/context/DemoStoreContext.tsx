@@ -2,12 +2,17 @@
 
 import React, { useCallback, useContext, useState, useSyncExternalStore } from "react";
 import { defaultExtractor, ExtractionRequest, runValidations } from "@/lib/extraction";
+import { createStarterCustomSchemas } from "@/lib/customSchemas";
 import { createSeedDocuments, DEFAULT_SETTINGS } from "@/lib/seedData";
 import {
+  CustomSchemaDef,
+  DecodedCodePayload,
   DemoSettings,
+  DocumentForensics,
   DocumentRecord,
   DocumentStatus,
   ExtractionSource,
+  OcrLanguageCode,
   SamplePresetKey,
   ToastMessage,
 } from "@/lib/types";
@@ -19,11 +24,15 @@ const STORAGE_KEY = "sd-doc-demo-v1";
 interface PersistedState {
   documents: DocumentRecord[];
   settings: DemoSettings;
+  customSchemas: CustomSchemaDef[];
+  ocrLanguage: OcrLanguageCode;
 }
 
 const SERVER_SNAPSHOT: PersistedState = {
   documents: createSeedDocuments(),
   settings: DEFAULT_SETTINGS,
+  customSchemas: createStarterCustomSchemas(),
+  ocrLanguage: "eng",
 };
 
 let memoryState: PersistedState | null = null;
@@ -42,7 +51,17 @@ function readInitialClientState(): PersistedState {
       const cfg = parsed.settings
         ? { ...DEFAULT_SETTINGS, ...parsed.settings }
         : DEFAULT_SETTINGS;
-      memoryState = { documents: docs, settings: cfg };
+      const schemas =
+        Array.isArray(parsed.customSchemas) && parsed.customSchemas.length > 0
+          ? parsed.customSchemas
+          : createStarterCustomSchemas();
+      const ocrLang: OcrLanguageCode = parsed.ocrLanguage ?? "eng";
+      memoryState = {
+        documents: docs,
+        settings: cfg,
+        customSchemas: schemas,
+        ocrLanguage: ocrLang,
+      };
       return memoryState;
     }
   } catch {
@@ -52,6 +71,8 @@ function readInitialClientState(): PersistedState {
   const seeded: PersistedState = {
     documents: createSeedDocuments(),
     settings: DEFAULT_SETTINGS,
+    customSchemas: createStarterCustomSchemas(),
+    ocrLanguage: "eng",
   };
   memoryState = seeded;
   try {
@@ -69,7 +90,6 @@ function writeClientState(updater: (prev: PersistedState) => PersistedState) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
-    // If embedded JPEG previews exceed localStorage quota, keep latest preview and trim older ones
     try {
       const compactDocs = next.documents.map((doc, idx) =>
         idx === 0 ? doc : { ...doc, previewImageUrl: undefined }
@@ -95,6 +115,8 @@ function subscribeStore(listener: () => void) {
 interface DemoStoreContextValue {
   documents: DocumentRecord[];
   settings: DemoSettings;
+  customSchemas: CustomSchemaDef[];
+  ocrLanguage: OcrLanguageCode;
   isHydrated: boolean;
   toasts: ToastMessage[];
   pushToast: (toast: Omit<ToastMessage, "id">) => void;
@@ -109,6 +131,11 @@ interface DemoStoreContextValue {
     extractionSource?: ExtractionSource;
     pageCount?: number;
     scanSeconds?: number;
+    customSchema?: CustomSchemaDef;
+    ocrLanguage?: OcrLanguageCode;
+    forensics?: DocumentForensics;
+    decodedCodes?: DecodedCodePayload[];
+    silentToast?: boolean;
   }) => DocumentRecord;
   updateField: (docId: string, fieldId: string, newValue: string) => void;
   updateStatus: (docId: string, status: DocumentStatus, note?: string) => void;
@@ -116,6 +143,9 @@ interface DemoStoreContextValue {
   deleteDocument: (docId: string) => void;
   bulkApprove: (docIds: string[]) => void;
   updateSettings: (partial: Partial<DemoSettings>) => void;
+  setOcrLanguage: (lang: OcrLanguageCode) => void;
+  saveCustomSchema: (schema: CustomSchemaDef) => void;
+  deleteCustomSchema: (schemaId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -147,7 +177,11 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const processUpload = useCallback(
-    (params: Omit<ExtractionRequest, "existingDocuments" | "settings">) => {
+    (
+      params: Omit<ExtractionRequest, "existingDocuments" | "settings"> & {
+        silentToast?: boolean;
+      }
+    ) => {
       const current = readInitialClientState();
       const doc = defaultExtractor.extract({
         ...params,
@@ -158,15 +192,17 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         documents: [doc, ...prev.documents],
       }));
-      const srcTag = doc.extractionSource ? ` (${doc.extractionSource})` : "";
-      pushToast({
-        title: `${doc.type} processed in ${doc.processingSeconds}s${srcTag}`,
-        description:
-          doc.status === "Needs Review"
-            ? `${doc.fileName} flagged for review below ${current.settings.confidenceThreshold}% threshold.`
-            : `${doc.fileName} extracted ${doc.fields.length} fields (${doc.confidence}% confidence).`,
-        variant: doc.status === "Needs Review" ? "warning" : "success",
-      });
+      if (!params.silentToast) {
+        const srcTag = doc.extractionSource ? ` (${doc.extractionSource})` : "";
+        pushToast({
+          title: `${doc.type} processed in ${doc.processingSeconds}s${srcTag}`,
+          description:
+            doc.status === "Needs Review"
+              ? `${doc.fileName} flagged for review below ${current.settings.confidenceThreshold}% threshold.`
+              : `${doc.fileName} extracted ${doc.fields.length} fields (${doc.confidence}% confidence).`,
+          variant: doc.status === "Needs Review" ? "warning" : "success",
+        });
+      }
       return doc;
     },
     [pushToast]
@@ -194,14 +230,28 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
             updatedFields,
             prev.documents,
             doc.id,
-            doc.lineItems
+            doc.lineItems,
+            doc.forensics,
+            doc.decodedCodes
           );
 
           const summaryAmountField = updatedFields.find((f) =>
-            ["total_amount", "requested_amount", "closing_balance", "declared_value"].includes(f.key)
+            ["total_amount", "requested_amount", "closing_balance", "declared_value"].includes(
+              f.key
+            )
           );
           const summaryEntityField = updatedFields.find((f) =>
-            ["vendor_name", "full_name", "account_holder", "consignor", "applicant_business", "provider"].includes(f.key)
+            [
+              "vendor_name",
+              "full_name",
+              "account_holder",
+              "consignor",
+              "applicant_business",
+              "provider",
+              "counterparty",
+              "candidate_name",
+              "patient_name",
+            ].includes(f.key)
           );
 
           return {
@@ -364,14 +414,57 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     [pushToast]
   );
 
+  const setOcrLanguage = useCallback((lang: OcrLanguageCode) => {
+    writeClientState((prev) => ({
+      ...prev,
+      ocrLanguage: lang,
+    }));
+  }, []);
+
+  const saveCustomSchema = useCallback(
+    (schema: CustomSchemaDef) => {
+      writeClientState((prev) => {
+        const exists = prev.customSchemas.some((s) => s.id === schema.id);
+        return {
+          ...prev,
+          customSchemas: exists
+            ? prev.customSchemas.map((s) => (s.id === schema.id ? schema : s))
+            : [schema, ...prev.customSchemas],
+        };
+      });
+      pushToast({
+        title: `Saved schema "${schema.name}"`,
+        description: `${schema.fields.length} custom extraction fields ready for any document.`,
+        variant: "success",
+      });
+    },
+    [pushToast]
+  );
+
+  const deleteCustomSchema = useCallback(
+    (schemaId: string) => {
+      writeClientState((prev) => ({
+        ...prev,
+        customSchemas: prev.customSchemas.filter((s) => s.id !== schemaId),
+      }));
+      pushToast({
+        title: "Custom schema deleted",
+        variant: "info",
+      });
+    },
+    [pushToast]
+  );
+
   const resetDemoData = useCallback(() => {
     writeClientState(() => ({
       documents: createSeedDocuments(),
       settings: DEFAULT_SETTINGS,
+      customSchemas: createStarterCustomSchemas(),
+      ocrLanguage: "eng",
     }));
     pushToast({
       title: "Demo data reset",
-      description: "Restored all 9 seeded Indian business documents and default settings.",
+      description: "Restored seeded documents, starter schemas, and default settings.",
       variant: "info",
     });
   }, [pushToast]);
@@ -381,6 +474,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       value={{
         documents: state.documents,
         settings: state.settings,
+        customSchemas: state.customSchemas,
+        ocrLanguage: state.ocrLanguage,
         isHydrated,
         toasts,
         pushToast,
@@ -392,6 +487,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         deleteDocument,
         bulkApprove,
         updateSettings,
+        setOcrLanguage,
+        saveCustomSchema,
+        deleteCustomSchema,
         resetDemoData,
       }}
     >

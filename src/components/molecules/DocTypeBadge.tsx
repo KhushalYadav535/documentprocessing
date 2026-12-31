@@ -1,10 +1,14 @@
 import React from "react";
 import {
+  Briefcase,
   FileSpreadsheet,
   FileText,
   Landmark,
   Receipt,
+  Scale,
   ShieldCheck,
+  Sliders,
+  Stethoscope,
   Truck,
   Zap,
 } from "lucide-react";
@@ -24,10 +28,14 @@ const typeMeta: Record<DocumentType, { icon: React.ReactNode; tone: BadgeTone }>
   "Utility Bill": { icon: <Zap className="h-3 w-3" />, tone: "warning" },
   "Delivery Challan": { icon: <Truck className="h-3 w-3" />, tone: "cyan" },
   "Form / Application": { icon: <FileText className="h-3 w-3" />, tone: "neutral" },
+  "Contract / Legal": { icon: <Scale className="h-3 w-3" />, tone: "accent" },
+  "Resume / CV": { icon: <Briefcase className="h-3 w-3" />, tone: "cyan" },
+  "Medical Report": { icon: <Stethoscope className="h-3 w-3" />, tone: "success" },
+  "Custom Schema": { icon: <Sliders className="h-3 w-3" />, tone: "accent" },
 };
 
 export function DocTypeBadge({ type, className }: DocTypeBadgeProps) {
-  const meta = typeMeta[type];
+  const meta = typeMeta[type] ?? typeMeta["Form / Application"];
   return (
     <Badge tone={meta.tone} dot={false} className={className}>
       {meta.icon}

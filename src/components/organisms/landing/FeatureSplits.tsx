@@ -64,7 +64,7 @@ export function FeatureSplits() {
                 <Badge tone="success">97% Avg</Badge>
               </div>
               {[
-                { label: "Supplier GSTIN", val: "23AAKCS4821F1Z5", conf: 98 },
+                { label: "Supplier GSTIN", val: "23AAKCS4821F1ZJ", conf: 98 },
                 { label: "Invoice Number", val: "INV-2026-0418", conf: 97 },
                 { label: "Grand Total (INR)", val: "₹1,24,500", conf: 99 },
                 { label: "Residential Address (KYC Sample)", val: "Kothrud, Pune 411038", conf: 78 },
@@ -95,7 +95,7 @@ export function FeatureSplits() {
                   id: "demo-v1",
                   label: "GSTIN checksum & state code",
                   passed: true,
-                  note: "23AAKCS4821F1Z5 matches 15-character GSTIN specification (MP 23).",
+                  note: "23AAKCS4821F1ZJ matches 15-character GSTIN specification (MP 23).",
                 }}
               />
               <ValidationRow
@@ -196,12 +196,12 @@ export function FeatureSplits() {
                 {[
                   {
                     file: "Sharma_Traders_INV-2026-0418.pdf",
-                    match: "Grand Total: ₹1,24,500 · GSTIN: 23AAKCS4821F1Z5",
+                    match: "Grand Total: ₹1,24,500 · GSTIN: 23AAKCS4821F1ZJ",
                     status: "Processed" as const,
                   },
                   {
                     file: "Nair_Healthcare_INV-8892.pdf",
-                    match: "Grand Total: ₹1,68,200 · GSTIN: 32AAACN7731D1Z9",
+                    match: "Grand Total: ₹1,68,200 · GSTIN: 32AAACN7731D1ZW",
                     status: "Approved" as const,
                   },
                 ].map((r) => (

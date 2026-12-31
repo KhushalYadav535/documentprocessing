@@ -146,7 +146,7 @@ const PLAQUE_SPECS = [
   },
   {
     label: "Supplier GSTIN",
-    value: "23AAKCS4821F1Z5",
+    value: "23AAKCS4821F1ZJ",
     tag: "PASS",
     accent: tokens.colors.success,
     pos: [1.42, 0.68, 0.48] as [number, number, number],
@@ -191,7 +191,7 @@ function DocumentCluster({
       subtitle: "TAX INVOICE  ·  INV-2026-0418",
       badge: "01 / TAX INVOICE",
       rows: [
-        ["Supplier GSTIN", "23AAKCS4821F1Z5"],
+        ["Supplier GSTIN", "23AAKCS4821F1ZJ"],
         ["Taxable Value", "₹1,05,508"],
         ["CGST (9%) + SGST (9%)", "₹18,992"],
         ["Checksum Status", "RECONCILED  ·  PASS"],
@@ -220,7 +220,7 @@ function DocumentCluster({
       subtitle: "PURCHASE ORDER  ·  PO-9821",
       badge: "03 / PURCHASE ORDER",
       rows: [
-        ["Vendor GSTIN", "27AABCM9124K1Z2"],
+        ["Vendor GSTIN", "27AABCM9124K1Z9"],
         ["Delivery Date", "08 Jan 2027"],
         ["Terms", "Net 30 Days"],
       ],
@@ -440,7 +440,7 @@ export function Hero3DCanvas() {
         </div>
         <div>
           <p className="text-base font-semibold text-ink">Sharma Traders Pvt Ltd</p>
-          <p className="mt-1 text-xs font-mono text-muted">GSTIN: 23AAKCS4821F1Z5</p>
+          <p className="mt-1 text-xs font-mono text-muted">GSTIN: 23AAKCS4821F1ZJ</p>
         </div>
         <div className="rounded-[12px] bg-surface-subtle border border-border p-3.5 flex items-center justify-between">
           <span className="text-xs font-mono text-muted">GRAND TOTAL</span>

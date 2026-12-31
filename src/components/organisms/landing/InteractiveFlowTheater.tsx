@@ -286,7 +286,7 @@ export function InteractiveFlowTheater() {
 
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     {[
-                      { k: "Supplier GSTIN", v: "23AAKCS4821F1Z5", delay: 0.2 },
+                      { k: "Supplier GSTIN", v: "23AAKCS4821F1ZJ", delay: 0.2 },
                       { k: "Invoice No.", v: "INV-2026-0418", delay: 0.4 },
                       { k: "Invoice Date", v: "2026-12-24", delay: 0.6 },
                       { k: "Taxable Value", v: "₹1,05,508", delay: 0.8 },
@@ -356,7 +356,7 @@ export function InteractiveFlowTheater() {
                     </div>
                     <div className="rounded-[8px] border border-border-strong bg-surface-subtle p-2.5">
                       <span className="text-[10px] font-mono text-muted block">GSTIN</span>
-                      <span className="font-mono font-semibold text-ink">23AAKCS4821F1Z5</span>
+                      <span className="font-mono font-semibold text-ink">23AAKCS4821F1ZJ</span>
                     </div>
                     <div className="rounded-[8px] border border-accent bg-accent-tint/35 p-2.5 flex items-center justify-between">
                       <span className="text-[10px] font-mono text-muted">Grand Total</span>
@@ -377,7 +377,7 @@ export function InteractiveFlowTheater() {
 
                   {[
                     { label: "Supplier Name", val: "Sharma Traders Pvt Ltd", conf: 99, delay: 0.1 },
-                    { label: "Supplier GSTIN", val: "23AAKCS4821F1Z5", conf: 98, delay: 0.25 },
+                    { label: "Supplier GSTIN", val: "23AAKCS4821F1ZJ", conf: 98, delay: 0.25 },
                     { label: "Invoice Number", val: "INV-2026-0418", conf: 97, delay: 0.4 },
                     { label: "Grand Total", val: "₹1,24,500", conf: 97, delay: 0.55 },
                   ].map((row) => (
@@ -420,7 +420,7 @@ export function InteractiveFlowTheater() {
                     <Badge tone="success">4/4 Passed</Badge>
                   </div>
                   {[
-                    { title: "GSTIN Checksum (MP 23)", note: "23AAKCS4821F1Z5 valid" },
+                    { title: "GSTIN Checksum (MP 23)", note: "23AAKCS4821F1ZJ valid" },
                     { title: "Taxable + 18% GST = Total", note: "₹1,05,508 + ₹18,992 = ₹1,24,500" },
                     { title: "Duplicate Invoice Check", note: "No prior entry for INV-2026-0418" },
                   ].map((chk, idx) => (
@@ -452,7 +452,7 @@ export function InteractiveFlowTheater() {
                     <code>{`{
   "type": "Tax Invoice",
   "invoiceNo": "INV-2026-0418",
-  "gstin": "23AAKCS4821F1Z5",
+  "gstin": "23AAKCS4821F1ZJ",
   "grandTotal": 124500,
   "currency": "INR",
   "confidence": 97,

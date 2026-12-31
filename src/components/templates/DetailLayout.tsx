@@ -11,6 +11,7 @@ import { DocTypeBadge } from "@/components/molecules/DocTypeBadge";
 import { DocumentPreview } from "@/components/organisms/DocumentPreview";
 import { FieldsPanel } from "@/components/organisms/FieldsPanel";
 import { ValidationsPanel } from "@/components/organisms/ValidationsPanel";
+import { ForensicsPanel } from "@/components/organisms/ForensicsPanel";
 import { JsonPanel } from "@/components/organisms/JsonPanel";
 import { AuditTimeline } from "@/components/organisms/AuditTimeline";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -25,7 +26,7 @@ export interface DetailLayoutProps {
   onCopySuccess: () => void;
 }
 
-type InspectorTab = "fields" | "validations" | "json" | "audit";
+type InspectorTab = "fields" | "validations" | "forensics" | "json" | "audit";
 
 export function DetailLayout({
   document,
@@ -40,6 +41,12 @@ export function DetailLayout({
   const [tab, setTab] = useState<InspectorTab>("fields");
 
   const failedValidations = document.validations.filter((v) => !v.passed).length;
+  const riskLabel =
+    document.forensics?.tamperingRisk && document.forensics.tamperingRisk !== "Low"
+      ? `${document.forensics.tamperingRisk} risk`
+      : document.decodedCodes?.length
+      ? `${document.decodedCodes.length} QR`
+      : undefined;
 
   const tabs: { id: InspectorTab; label: string; count?: string | number }[] = [
     { id: "fields", label: "Extracted Fields", count: document.fields.length },
@@ -48,6 +55,7 @@ export function DetailLayout({
       label: "Validations",
       count: failedValidations > 0 ? `${failedValidations} flagged` : document.validations.length,
     },
+    { id: "forensics", label: "Forensics & QR", count: riskLabel },
     { id: "json", label: "JSON & OCR" },
     { id: "audit", label: "Audit Trail", count: document.auditTrail.length },
   ];
@@ -73,7 +81,12 @@ export function DetailLayout({
               </Badge>
             </div>
             <p className="text-xs text-muted mt-0.5 tabular-nums">
-              {document.summaryEntity} · Uploaded {formatDateTime(document.uploadedAt)} ·{" "}
+              {document.summaryEntity}
+              {document.customSchemaName ? ` · Schema: ${document.customSchemaName}` : ""}
+              {document.ocrLanguage && document.ocrLanguage !== "eng"
+                ? ` · OCR: ${document.ocrLanguage}`
+                : ""}{" "}
+              · Uploaded {formatDateTime(document.uploadedAt)} ·{" "}
               <span className="font-mono font-medium text-ink-secondary">
                 {document.confidence}% avg confidence
               </span>
@@ -173,6 +186,8 @@ export function DetailLayout({
           {tab === "validations" && (
             <ValidationsPanel checks={document.validations} />
           )}
+
+          {tab === "forensics" && <ForensicsPanel document={document} />}
 
           {tab === "json" && (
             <JsonPanel document={document} onCopySuccess={onCopySuccess} />

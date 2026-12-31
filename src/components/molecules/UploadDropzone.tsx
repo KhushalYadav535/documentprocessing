@@ -7,25 +7,24 @@ import { Button } from "@/components/atoms/Button";
 import { cn } from "@/lib/utils";
 
 export interface UploadDropzoneProps {
-  onFileSelected: (fileName: string, fileSizeLabel: string, file: File) => void;
+  onFilesSelected: (files: File[]) => void;
   disabled?: boolean;
 }
 
-function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = Math.round(bytes / 1024);
   if (kb < 1024) return `${kb} KB`;
   return `${(kb / 1024).toFixed(1)} MB`;
 }
 
-export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps) {
+export function UploadDropzone({ onFilesSelected, disabled }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  const handleFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const file = files[0];
-    onFileSelected(file.name, formatFileSize(file.size || 320 * 1024), file);
+  const handleFiles = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    onFilesSelected(Array.from(fileList));
   };
 
   return (
@@ -42,7 +41,7 @@ export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps
       }}
       whileHover={disabled ? undefined : { y: -2 }}
       className={cn(
-        "group relative rounded-[var(--sd-radius-card)] border border-dashed p-8 sm:p-12 text-center transition-all duration-200 bg-surface",
+        "group relative rounded-[var(--sd-radius-card)] border border-dashed p-8 sm:p-11 text-center transition-all duration-200 bg-surface",
         dragging
           ? "border-accent bg-accent-tint/35 shadow-[var(--sd-shadow-card-hover)]"
           : "border-border-strong hover:border-ink/45 shadow-[var(--sd-shadow-card)]"
@@ -51,7 +50,8 @@ export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.json"
+        multiple
+        accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.docx,.xlsx,.xls,.ods,.eml,.html,.htm,.txt,.csv,.json,.md"
         className="sr-only"
         disabled={disabled}
         onChange={(e) => {
@@ -65,13 +65,17 @@ export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps
       </div>
 
       <p className="mt-4 text-[11px] font-mono uppercase tracking-[0.16em] text-muted">
-        Local Browser PDF &amp; OCR Scanner
+        Universal Browser Ingestion · Single or Batch
       </p>
       <h3 className="mt-1.5 text-lg sm:text-xl font-semibold text-ink tracking-tight">
-        Drop any real PDF, JPG, PNG, or TXT document
+        Drop any PDF, Word, Excel, Email, or Image file
       </h3>
-      <p className="mt-1.5 text-sm text-muted max-w-lg mx-auto leading-relaxed">
-        Files are scanned locally in your browser — extracting invoice numbers, GSTINs, PANs, dates, line items, and totals without transmitting files to any server.
+      <p className="mt-1.5 text-sm text-muted max-w-xl mx-auto leading-relaxed">
+        Drop a single document or an entire batch at once. Everything runs locally in your browser — supporting{" "}
+        <span className="font-mono text-xs text-ink-secondary">
+          .pdf, .docx, .xlsx, .csv, .eml, .jpg, .png, .txt
+        </span>
+        .
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -84,7 +88,7 @@ export function UploadDropzone({ onFileSelected, disabled }: UploadDropzoneProps
           onClick={() => inputRef.current?.click()}
           leftIcon={<FileUp className="h-4 w-4" />}
         >
-          Choose PDF or Image to Scan
+          Choose File(s) to Scan
         </Button>
       </div>
     </motion.div>

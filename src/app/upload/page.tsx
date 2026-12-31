@@ -1,24 +1,36 @@
 "use client";
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
+  CheckCircle2,
   FileSpreadsheet,
   FileText,
   Landmark,
+  Languages,
   Receipt,
+  Scissors,
   ShieldCheck,
   Truck,
+  UploadCloud,
 } from "lucide-react";
 import { useDemoStore } from "@/context/DemoStoreContext";
+import { OCR_LANGUAGE_OPTIONS } from "@/lib/customSchemas";
 import { scanBrowserFile, BrowserScanResult } from "@/lib/fileScanner";
-import { SamplePresetKey } from "@/lib/types";
+import { DocumentRecord, OcrLanguageCode, SamplePresetKey } from "@/lib/types";
 import { AppShell } from "@/components/templates/AppShell";
 import { PageHeader } from "@/components/templates/PageHeader";
-import { UploadDropzone } from "@/components/molecules/UploadDropzone";
+import { formatFileSize, UploadDropzone } from "@/components/molecules/UploadDropzone";
 import { PROCESSING_STAGES, StageStepper } from "@/components/molecules/StageStepper";
+import { CustomSchemaBuilder } from "@/components/organisms/CustomSchemaBuilder";
+import { PdfWorkbench } from "@/components/organisms/PdfWorkbench";
 import { Button } from "@/components/atoms/Button";
 import { Badge } from "@/components/atoms/Badge";
+import { Select } from "@/components/atoms/Select";
+import { Spinner } from "@/components/atoms/Spinner";
+import { DocTypeBadge } from "@/components/molecules/DocTypeBadge";
 import { cn } from "@/lib/utils";
 
 interface SampleCardSpec {
@@ -37,7 +49,7 @@ const SAMPLE_CARDS: SampleCardSpec[] = [
     preset: "invoice",
     title: "GST Tax Invoice",
     fileName: "Sharma_Traders_INV-2026-0418.pdf",
-    subtitle: "Sharma Traders (MP 23) · GSTIN 23AAKCS4821F1Z5, HSN lines & ₹1,24,500 total",
+    subtitle: "Sharma Traders (MP 23) · GSTIN 23AAKCS4821F1ZJ, HSN lines & ₹1,24,500 total",
     badge: "Auto-Validates",
     badgeTone: "accent",
     icon: <Receipt className="h-5 w-5" />,
@@ -57,7 +69,7 @@ const SAMPLE_CARDS: SampleCardSpec[] = [
     preset: "po",
     title: "Purchase Order",
     fileName: "Mehta_Logistics_PO-2026-9845.pdf",
-    subtitle: "Mehta Logistics (MH 27) · GSTIN 27AABCM9124K1Z2, PO-2026-9845 & ₹2,26,000",
+    subtitle: "Mehta Logistics (MH 27) · GSTIN 27AABCM9124K1Z9, PO-2026-9845 & ₹2,26,000",
     badge: "PO Schema",
     badgeTone: "cyan",
     icon: <FileSpreadsheet className="h-5 w-5" />,
@@ -92,14 +104,33 @@ const SAMPLE_CARDS: SampleCardSpec[] = [
   },
 ];
 
+interface BatchQueueItem {
+  id: string;
+  fileName: string;
+  sizeLabel: string;
+  status: "queued" | "scanning" | "done" | "error";
+  record?: DocumentRecord;
+}
+
 function UploadContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { processUpload } = useDemoStore();
+  const {
+    processUpload,
+    customSchemas,
+    ocrLanguage,
+    setOcrLanguage,
+    saveCustomSchema,
+    deleteCustomSchema,
+    pushToast,
+  } = useDemoStore();
 
   const selectedPreset = searchParams.get("sample") as SamplePresetKey | null;
+  const [workspaceTab, setWorkspaceTab] = useState<"extract" | "pdf-studio">("extract");
+  const [selectedSchemaId, setSelectedSchemaId] = useState<string | null>(null);
   const [processingFile, setProcessingFile] = useState<string | null>(null);
   const [stageIndex, setStageIndex] = useState(0);
+  const [batchItems, setBatchItems] = useState<BatchQueueItem[]>([]);
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -113,22 +144,82 @@ function UploadContent() {
     timersRef.current = [];
   };
 
-  const handleRealFileUpload = async (
-    fileName: string,
-    fileSizeLabel: string,
-    file: File
-  ) => {
-    if (processingFile) return;
+  const activeCustomSchema =
+    customSchemas.find((s) => s.id === selectedSchemaId) ?? undefined;
+
+  const handleFilesSelected = async (files: File[]) => {
+    if (files.length === 0 || processingFile) return;
+
+    // Multi-file Batch Mode
+    if (files.length > 1) {
+      const queue: BatchQueueItem[] = files.map((f, idx) => ({
+        id: `batch-${Date.now()}-${idx}`,
+        fileName: f.name,
+        sizeLabel: formatFileSize(f.size || 240 * 1024),
+        status: "queued",
+      }));
+      setBatchItems(queue);
+
+      let completedCount = 0;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const qId = queue[i].id;
+        setBatchItems((prev) =>
+          prev.map((item) => (item.id === qId ? { ...item, status: "scanning" } : item))
+        );
+
+        try {
+          const scan = await scanBrowserFile(file, ocrLanguage);
+          const created = processUpload({
+            fileName: file.name,
+            fileSizeLabel: queue[i].sizeLabel,
+            scannedRawText: scan.rawText,
+            scannedLines: scan.lines,
+            previewImageUrl: scan.previewImageUrl,
+            extractionSource: scan.extractionSource,
+            pageCount: scan.pageCount,
+            scanSeconds: scan.scanSeconds,
+            forensics: scan.forensics,
+            decodedCodes: scan.decodedCodes,
+            customSchema: activeCustomSchema,
+            ocrLanguage,
+            silentToast: true,
+          });
+          completedCount++;
+          setBatchItems((prev) =>
+            prev.map((item) =>
+              item.id === qId ? { ...item, status: "done", record: created } : item
+            )
+          );
+        } catch {
+          setBatchItems((prev) =>
+            prev.map((item) => (item.id === qId ? { ...item, status: "error" } : item))
+          );
+        }
+      }
+
+      pushToast({
+        title: `Batch complete: ${completedCount}/${files.length} files extracted`,
+        description: "All parsed records added to your Document Register.",
+        variant: "success",
+      });
+      return;
+    }
+
+    // Single-file Mode
+    const file = files[0];
+    const fileSizeLabel = formatFileSize(file.size || 320 * 1024);
     clearTimers();
-    setProcessingFile(fileName);
+    setBatchItems([]);
+    setProcessingFile(file.name);
     setStageIndex(0);
 
-    // Kick off real browser PDF/OCR/text scan concurrently with stage UI
-    const scanPromise: Promise<BrowserScanResult | null> = scanBrowserFile(file).catch(
-      () => null
-    );
+    const scanPromise: Promise<BrowserScanResult | null> = scanBrowserFile(
+      file,
+      ocrLanguage
+    ).catch(() => null);
 
-    const minStageDelay = 520;
+    const minStageDelay = 500;
     const t1 = window.setTimeout(() => setStageIndex(1), minStageDelay);
     const t2 = window.setTimeout(() => setStageIndex(2), minStageDelay * 2);
     timersRef.current.push(t1, t2);
@@ -136,18 +227,18 @@ function UploadContent() {
     const [scanResult] = await Promise.all([
       scanPromise,
       new Promise<void>((resolve) =>
-        window.setTimeout(resolve, minStageDelay * 2 + 220)
+        window.setTimeout(resolve, minStageDelay * 2 + 200)
       ),
     ]);
 
     setStageIndex(3);
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 480));
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 440));
     setStageIndex(4);
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 480));
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 440));
     setStageIndex(PROCESSING_STAGES.length);
 
     const created = processUpload({
-      fileName,
+      fileName: file.name,
       fileSizeLabel,
       scannedRawText: scanResult?.rawText,
       scannedLines: scanResult?.lines,
@@ -155,6 +246,10 @@ function UploadContent() {
       extractionSource: scanResult?.extractionSource,
       pageCount: scanResult?.pageCount,
       scanSeconds: scanResult?.scanSeconds,
+      forensics: scanResult?.forensics,
+      decodedCodes: scanResult?.decodedCodes,
+      customSchema: activeCustomSchema,
+      ocrLanguage,
     });
     router.push(`/documents/${created.id}`);
   };
@@ -166,7 +261,7 @@ function UploadContent() {
   }) => {
     if (processingFile) return;
     clearTimers();
-
+    setBatchItems([]);
     setProcessingFile(params.fileName);
     setStageIndex(0);
 
@@ -190,24 +285,145 @@ function UploadContent() {
   return (
     <AppShell>
       <PageHeader
-        eyebrow="Live Ingestion Pipeline"
+        eyebrow="Universal Ingestion Studio"
         title="Upload &"
         italicWord="Extract"
-        subtitle="Upload a real PDF/image/text document to scan its contents directly in your browser, or run one of our Indian sample presets."
+        subtitle="Scan PDFs, Word (.docx), Excel (.xlsx), Emails (.eml), or Hindi/Regional images in batch — or split & merge multi-document PDFs."
+        actionSlot={
+          <div className="flex items-center gap-2">
+            <Languages className="h-4 w-4 text-muted shrink-0" />
+            <Select
+              aria-label="OCR Language"
+              value={ocrLanguage}
+              onChange={(e) => {
+                setOcrLanguage(e.target.value as OcrLanguageCode);
+                pushToast({
+                  title: "OCR language updated",
+                  description: `Next image or scanned PDF will use ${e.target.value}.`,
+                  variant: "info",
+                });
+              }}
+              options={OCR_LANGUAGE_OPTIONS}
+            />
+          </div>
+        }
       />
 
-      {processingFile ? (
+      {/* Top Mode Switcher */}
+      <div className="mb-6 inline-flex rounded-[12px] border border-border bg-surface p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setWorkspaceTab("extract")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-[9px] px-4 py-2 text-xs font-medium cursor-pointer transition-colors",
+            workspaceTab === "extract"
+              ? "bg-ink text-white"
+              : "text-muted hover:text-ink"
+          )}
+        >
+          <UploadCloud className="h-3.5 w-3.5" />
+          Scan &amp; Batch Extract
+        </button>
+        <button
+          type="button"
+          onClick={() => setWorkspaceTab("pdf-studio")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-[9px] px-4 py-2 text-xs font-medium cursor-pointer transition-colors",
+            workspaceTab === "pdf-studio"
+              ? "bg-ink text-white"
+              : "text-muted hover:text-ink"
+          )}
+        >
+          <Scissors className="h-3.5 w-3.5" />
+          Split / Merge PDF Studio
+        </button>
+      </div>
+
+      {workspaceTab === "pdf-studio" ? (
+        <PdfWorkbench />
+      ) : processingFile ? (
         <div className="py-6">
           <StageStepper currentStageIndex={stageIndex} fileName={processingFile} />
         </div>
       ) : (
         <div className="space-y-8">
-          <UploadDropzone
-            onFileSelected={(fileName, fileSizeLabel, file) =>
-              handleRealFileUpload(fileName, fileSizeLabel, file)
-            }
+          <UploadDropzone onFilesSelected={handleFilesSelected} />
+
+          {/* Live Multi-File Batch Queue */}
+          {batchItems.length > 0 && (
+            <div className="rounded-[var(--sd-radius-card)] border border-border bg-surface p-5 shadow-[var(--sd-shadow-card)] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">
+                    Batch Ingestion Queue ({batchItems.filter((b) => b.status === "done").length}/{batchItems.length} completed)
+                  </h3>
+                  <p className="text-xs text-muted">
+                    Click any extracted document below to inspect fields, confidence bars &amp; JSON.
+                  </p>
+                </div>
+                <Link href="/documents">
+                  <Button variant="secondary" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                    Open Register
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="space-y-2">
+                {batchItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-[12px] border border-border bg-surface-subtle px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {item.status === "scanning" ? (
+                        <Spinner size="sm" />
+                      ) : item.status === "done" ? (
+                        <CheckCircle2 className="h-4.5 w-4.5 text-success shrink-0" />
+                      ) : (
+                        <span className="h-2.5 w-2.5 rounded-full bg-border-strong shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-ink truncate">
+                          {item.fileName}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {item.record
+                            ? `${item.record.summaryEntity}${item.record.summaryAmount ? ` · ${item.record.summaryAmount}` : ""} · ${item.record.confidence}% conf`
+                            : item.status === "scanning"
+                            ? "Parsing file contents..."
+                            : item.sizeLabel}
+                        </p>
+                      </div>
+                    </div>
+
+                    {item.record ? (
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <DocTypeBadge type={item.record.type} />
+                        <Link href={`/documents/${item.record.id}`}>
+                          <Button variant="primary" size="sm">
+                            Inspect
+                          </Button>
+                        </Link>
+                      </div>
+                    ) : (
+                      <Badge tone="neutral">{item.status}</Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Custom Schema Builder ("Extract Anything") */}
+          <CustomSchemaBuilder
+            schemas={customSchemas}
+            selectedSchemaId={selectedSchemaId}
+            onSelectSchema={setSelectedSchemaId}
+            onSaveSchema={saveCustomSchema}
+            onDeleteSchema={deleteCustomSchema}
           />
 
+          {/* Built-in Indian Sample Presets */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>

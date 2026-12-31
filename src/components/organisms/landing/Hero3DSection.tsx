@@ -33,7 +33,7 @@ function HeroStaticMock() {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-[10px] bg-surface-subtle border border-border p-2.5">
             <p className="text-[10px] font-mono text-muted">GSTIN</p>
-            <p className="text-xs font-mono font-semibold text-ink">23AAKCS4821F1Z5</p>
+            <p className="text-xs font-mono font-semibold text-ink">23AAKCS4821F1ZJ</p>
           </div>
           <div className="rounded-[10px] bg-surface-subtle border border-border p-2.5">
             <p className="text-[10px] font-mono text-muted">Grand Total</p>

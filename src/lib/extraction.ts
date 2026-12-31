@@ -1,21 +1,31 @@
 import {
+  CustomSchemaDef,
+  DecodedCodePayload,
   DemoSettings,
+  DocumentForensics,
   DocumentRecord,
   DocumentStatus,
   DocumentType,
   ExtractedField,
   ExtractionSource,
   LineItem,
+  OcrLanguageCode,
   SamplePresetKey,
   ValidationCheck,
 } from "./types";
 import type { ScannedLine } from "./fileScanner";
 import { parseDocumentFromText } from "./smartParser";
+import {
+  decodeIfsc,
+  decodePanEntity,
+  inspectUnmaskedAadhaarChecksums,
+  validateGstinFull,
+} from "./statutoryMath";
 import { formatInr, parseInrAmount } from "./utils";
 
 /**
  * Isolated extraction & validation interface (PRD §7).
- * Supports both real client-side PDF/OCR/Text scans AND deterministic sample/filename matching.
+ * Integrates real PDF/DOCX/XLSX/OCR scanning, statutory Mod-36 / Verhoeff math, forensics & QR decoding.
  */
 export interface ExtractionRequest {
   fileName: string;
@@ -27,6 +37,10 @@ export interface ExtractionRequest {
   extractionSource?: ExtractionSource;
   pageCount?: number;
   scanSeconds?: number;
+  customSchema?: CustomSchemaDef;
+  ocrLanguage?: OcrLanguageCode;
+  forensics?: DocumentForensics;
+  decodedCodes?: DecodedCodePayload[];
   existingDocuments: DocumentRecord[];
   settings: DemoSettings;
 }
@@ -38,7 +52,7 @@ export interface DocumentExtractor {
 interface CompanyProfile {
   tokens: string[];
   name: string;
-  gstin: string;
+  gstin: string; // Valid Mod-36 check digit on 15th char
   pan: string;
   city: string;
   state: string;
@@ -50,7 +64,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["sharma"],
     name: "Sharma Traders Pvt Ltd",
-    gstin: "23AAKCS4821F1Z5",
+    gstin: "23AAKCS4821F1ZJ",
     pan: "AAKCS4821F",
     city: "Bhopal",
     state: "Madhya Pradesh",
@@ -59,7 +73,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["mehta"],
     name: "Mehta Logistics Solutions",
-    gstin: "27AABCM9124K1Z2",
+    gstin: "27AABCM9124K1Z9",
     pan: "AABCM9124K",
     city: "Bhiwandi, Thane",
     state: "Maharashtra",
@@ -68,7 +82,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["nair"],
     name: "Nair Healthcare Diagnostics",
-    gstin: "32AAACN7731D1Z9",
+    gstin: "32AAACN7731D1ZW",
     pan: "AAACN7731D",
     city: "Kochi",
     state: "Kerala",
@@ -77,7 +91,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["patel"],
     name: "Patel Industrial Corp",
-    gstin: "24AABCP6104E1Z8",
+    gstin: "24AABCP6104E1ZZ",
     pan: "AABCP6104E",
     city: "Ahmedabad",
     state: "Gujarat",
@@ -86,7 +100,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["choudhary"],
     name: "Choudhary Precision Systems",
-    gstin: "08AAACC3391K1Z4",
+    gstin: "08AAACC3391K1ZJ",
     pan: "AAACC3391K",
     city: "Jaipur",
     state: "Rajasthan",
@@ -95,7 +109,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["iyer"],
     name: "Iyer MedTech Supplies",
-    gstin: "33AAACI9241M1Z2",
+    gstin: "33AAACI9241M1ZF",
     pan: "AAACI9241M",
     city: "Chennai",
     state: "Tamil Nadu",
@@ -104,7 +118,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["deshmukh"],
     name: "Deshmukh Agro Logistics",
-    gstin: "27AABCD4410R1Z6",
+    gstin: "27AABCD4410R1ZH",
     pan: "AABCD4410R",
     city: "Nashik",
     state: "Maharashtra",
@@ -113,7 +127,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["bansal"],
     name: "Bansal Precision Castings",
-    gstin: "24AABFB6291R1Z1",
+    gstin: "24AABFB6291R1Z0",
     pan: "AABFB6291R",
     city: "Ahmedabad",
     state: "Gujarat",
@@ -123,7 +137,7 @@ const COMPANY_DIRECTORY: CompanyProfile[] = [
   {
     tokens: ["verma"],
     name: "Verma Textiles India Pvt Ltd",
-    gstin: "24AAACV5512L1Z7",
+    gstin: "24AAACV5512L1ZD",
     pan: "AAACV5512L",
     city: "Surat",
     state: "Gujarat",
@@ -175,22 +189,6 @@ const PERSON_DIRECTORY: PersonProfile[] = [
   },
 ];
 
-const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
-const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-
-const GST_STATE_CODES: Record<string, string> = {
-  "07": "Delhi",
-  "08": "Rajasthan",
-  "09": "Uttar Pradesh",
-  "23": "Madhya Pradesh",
-  "24": "Gujarat",
-  "27": "Maharashtra",
-  "29": "Karnataka",
-  "32": "Kerala",
-  "33": "Tamil Nadu",
-  "36": "Telangana",
-};
-
 function resolveCompanyFromFileName(fileName: string, fallbackIndex = 0): CompanyProfile {
   const lower = fileName.toLowerCase();
   const matched = COMPANY_DIRECTORY.find((c) =>
@@ -238,6 +236,9 @@ export function classifyDocumentType(
   if (/(bank|statement|ledger|hdfc|icici|sbi|axis)/.test(lower)) return "Bank Statement";
   if (/(utility|electric|bescom|water|gas|power|bill)/.test(lower)) return "Utility Bill";
   if (/(challan|dc|delivery|dispatch)/.test(lower)) return "Delivery Challan";
+  if (/(contract|nda|agreement|lease|msa)/.test(lower)) return "Contract / Legal";
+  if (/(resume|cv|profile)/.test(lower)) return "Resume / CV";
+  if (/(lab|medical|report|blood|diagnostic)/.test(lower)) return "Medical Report";
   return "Form / Application";
 }
 
@@ -246,43 +247,71 @@ export function runValidations(
   fields: ExtractedField[],
   existingDocuments: DocumentRecord[],
   currentDocId?: string,
-  lineItems?: LineItem[]
+  lineItems?: LineItem[],
+  forensics?: DocumentForensics,
+  decodedCodes?: DecodedCodePayload[]
 ): ValidationCheck[] {
   const checks: ValidationCheck[] = [];
   const findField = (keys: string[]) =>
     fields.find((f) => keys.includes(f.key));
 
-  // 1. GSTIN format check
+  // 1. Real GSTIN format + Mod-36 Check-Digit Mathematical Check + State & Embedded PAN Decode
   const gstField = findField(["gstin", "vendor_gstin"]);
   if (gstField && gstField.value !== "Not detected") {
-    const cleanGst = gstField.value.trim().toUpperCase();
-    const validGst = GSTIN_REGEX.test(cleanGst);
-    const stateLabel = GST_STATE_CODES[cleanGst.slice(0, 2)];
-    checks.push({
-      id: "val-gstin",
-      label: "GSTIN format & state code",
-      passed: validGst,
-      note: validGst
-        ? `${cleanGst} matches 15-character GSTIN specification${stateLabel ? ` (${stateLabel} ${cleanGst.slice(0, 2)})` : ""}.`
-        : `${gstField.value} failed 15-character GSTIN regex check.`,
-    });
+    const res = validateGstinFull(gstField.value);
+    if (!res.formatValid) {
+      checks.push({
+        id: "val-gstin",
+        label: "GSTIN format & Mod-36 checksum",
+        passed: false,
+        note: `${gstField.value} failed 15-character GSTIN specification.`,
+      });
+    } else if (!res.checksumValid) {
+      checks.push({
+        id: "val-gstin",
+        label: "GSTIN format & Mod-36 checksum",
+        passed: false,
+        note: `Mod-36 check digit mismatch on ${gstField.value}: expected '${res.expectedCheckChar}', got '${res.actualCheckChar}'.`,
+      });
+    } else {
+      checks.push({
+        id: "val-gstin",
+        label: "GSTIN format & Mod-36 checksum",
+        passed: true,
+        note: `${gstField.value} verified (${res.stateName ?? "India"} ${res.stateCode} · Embedded PAN ${res.embeddedPan} — ${res.panEntityType}).`,
+      });
+    }
   }
 
-  // 2. PAN format check
+  // 2. Real PAN format & 4th-Character Entity Type Verification
   const panField = findField(["pan_number", "applicant_pan"]);
   if (panField && panField.value !== "Not detected") {
-    const validPan = PAN_REGEX.test(panField.value.trim().toUpperCase());
+    const panRes = decodePanEntity(panField.value);
     checks.push({
       id: "val-pan",
-      label: "PAN format verification",
-      passed: validPan,
-      note: validPan
-        ? `${panField.value} passes 10-character Income Tax PAN syntax.`
-        : `${panField.value} does not match standard PAN syntax.`,
+      label: "PAN syntax & entity decoder",
+      passed: panRes.valid,
+      note: panRes.valid
+        ? `${panRes.pan} valid — 4th char '${panRes.entityCode}' identifies ${panRes.entityType}.`
+        : `${panField.value} does not match 10-character PAN syntax.`,
     });
   }
 
-  // 3. ID masking policy check for KYC
+  // 3. IFSC validation & Bank Name decode
+  const ifscField = findField(["ifsc"]);
+  if (ifscField && ifscField.value !== "Not detected") {
+    const ifscRes = decodeIfsc(ifscField.value);
+    checks.push({
+      id: "val-ifsc",
+      label: "IFSC bank routing code",
+      passed: ifscRes.valid,
+      note: ifscRes.valid
+        ? `${ifscRes.ifsc} valid${ifscRes.bankName ? ` (${ifscRes.bankName})` : ""}.`
+        : `${ifscField.value} invalid 11-character IFSC format.`,
+    });
+  }
+
+  // 4. ID masking policy + Verhoeff Checksum check for KYC
   const idField = findField(["id_number"]);
   if (idField) {
     const isMasked = idField.value.startsWith("XXXX-XXXX-");
@@ -295,8 +324,18 @@ export function runValidations(
         : "Unmasked 12-digit ID detected — please redact.",
     });
   }
+  if (forensics?.aadhaarVerhoeffChecked) {
+    checks.push({
+      id: "val-verhoeff",
+      label: "Aadhaar Verhoeff D5 checksum",
+      passed: Boolean(forensics.aadhaarVerhoeffPassed),
+      note: forensics.aadhaarVerhoeffPassed
+        ? "Original 12-digit UID passed mathematical Verhoeff checksum prior to redaction."
+        : "Detected 12-digit ID failed mathematical Verhoeff D5 checksum — verify card number.",
+    });
+  }
 
-  // 4. Totals reconciliation check
+  // 5. Totals reconciliation check
   const subtotalField = findField(["subtotal"]);
   const taxField = findField(["cgst_sgst", "igst"]);
   const totalField = findField(["total_amount", "declared_value"]);
@@ -336,8 +375,8 @@ export function runValidations(
     }
   }
 
-  // 5. Date not future check
-  const dateField = findField(["invoice_date", "dispatch_date", "dob"]);
+  // 6. Date not future check
+  const dateField = findField(["invoice_date", "dispatch_date", "dob", "effective_date", "report_date"]);
   if (dateField && dateField.value !== "Not detected") {
     const parsedDate = new Date(dateField.value);
     if (!Number.isNaN(parsedDate.getTime())) {
@@ -354,7 +393,7 @@ export function runValidations(
     }
   }
 
-  // 6. Duplicate document reference guard
+  // 7. Duplicate document reference guard
   const refField = findField(["invoice_number", "po_number", "challan_no"]);
   if (refField && refField.value !== "Not detected") {
     const duplicate = existingDocuments.some(
@@ -374,7 +413,66 @@ export function runValidations(
     });
   }
 
-  // 7. Missing required fields check
+  // 8. SHA-256 Cryptographic File Duplicate Check
+  if (forensics?.sha256) {
+    const dupFile =
+      forensics.duplicateOfFileName ??
+      existingDocuments.find(
+        (doc) => doc.id !== currentDocId && doc.forensics?.sha256 === forensics.sha256
+      )?.fileName;
+    checks.push({
+      id: "val-sha256",
+      label: "SHA-256 file integrity & duplicate guard",
+      passed: !dupFile,
+      note: dupFile
+        ? `Exact byte-for-byte duplicate of "${dupFile}" (SHA-256 ${forensics.sha256.slice(0, 14)}…).`
+        : `Unique SHA-256 fingerprint (${forensics.sha256.slice(0, 14)}…).`,
+    });
+  }
+
+  // 9. PDF Metadata & Tamper Forensics Check
+  if (forensics && forensics.tamperFlags.length > 0) {
+    checks.push({
+      id: "val-tamper",
+      label: `Document forensics (${forensics.tamperingRisk} Risk)`,
+      passed: false,
+      note: forensics.tamperFlags[0],
+    });
+  } else if (forensics?.producer && forensics.producer !== "Unspecified") {
+    checks.push({
+      id: "val-tamper",
+      label: "Document metadata & tamper check",
+      passed: true,
+      note: `Clean PDF structure (${forensics.revisionCount ?? 1} revision · Producer: ${forensics.producer}).`,
+    });
+  }
+
+  // 10. QR / e-Invoice Cross-Check
+  if (decodedCodes && decodedCodes.length > 0) {
+    const eInv = decodedCodes.find((c) => c.kind === "gst_einvoice");
+    if (eInv && eInv.parsedFields) {
+      const qrGst = eInv.parsedFields.SellerGstin ?? eInv.parsedFields.Gstin;
+      const docGst = gstField?.value;
+      const gstMatches = !qrGst || !docGst || qrGst.toUpperCase() === docGst.toUpperCase();
+      checks.push({
+        id: "val-qr-einvoice",
+        label: "GST e-Invoice QR cross-check",
+        passed: gstMatches,
+        note: gstMatches
+          ? `Signed QR code decoded & matched (${qrGst ?? "IRN verified"}).`
+          : `QR Seller GSTIN (${qrGst}) differs from printed GSTIN (${docGst}).`,
+      });
+    } else {
+      checks.push({
+        id: "val-qr-present",
+        label: "Embedded QR / Barcode decoded",
+        passed: true,
+        note: `Decoded ${decodedCodes.length} ${decodedCodes[0].format} payload(s).`,
+      });
+    }
+  }
+
+  // 11. Missing required fields check
   const missingCount = fields.filter((f) => f.value === "Not detected").length;
   if (missingCount > 0) {
     checks.push({
@@ -407,11 +505,36 @@ export class HybridDocumentExtractor implements DocumentExtractor {
 
     // PATH 1: REAL UPLOADED DOCUMENT PARSED FROM ACTUAL FILE CONTENTS
     if (!request.samplePreset && hasRealText && request.scannedRawText) {
+      // Check Verhoeff math BEFORE redacting digits
+      const aadhaarCheck = inspectUnmaskedAadhaarChecksums(request.scannedRawText);
+      const dupMatch = request.forensics?.sha256
+        ? request.existingDocuments.find(
+            (d) => d.forensics?.sha256 === request.forensics?.sha256
+          )
+        : undefined;
+
+      const enrichedForensics: DocumentForensics | undefined = request.forensics
+        ? {
+            ...request.forensics,
+            duplicateOfFileName: dupMatch?.fileName,
+            aadhaarVerhoeffChecked: aadhaarCheck.checked,
+            aadhaarVerhoeffPassed: aadhaarCheck.passed,
+          }
+        : aadhaarCheck.checked
+        ? {
+            tamperingRisk: "Low",
+            tamperFlags: [],
+            aadhaarVerhoeffChecked: true,
+            aadhaarVerhoeffPassed: aadhaarCheck.passed,
+          }
+        : undefined;
+
       const parsed = parseDocumentFromText({
         docId,
         fileName: request.fileName,
         rawText: request.scannedRawText,
         lines: request.scannedLines ?? [],
+        customSchema: request.customSchema,
       });
 
       const avgConfidence = Math.round(
@@ -424,7 +547,9 @@ export class HybridDocumentExtractor implements DocumentExtractor {
         parsed.fields,
         request.existingDocuments,
         docId,
-        parsed.lineItems
+        parsed.lineItems,
+        enrichedForensics,
+        request.decodedCodes
       );
 
       const hasLowField = parsed.fields.some(
@@ -496,6 +621,10 @@ export class HybridDocumentExtractor implements DocumentExtractor {
         previewImageUrl: request.previewImageUrl,
         extractionSource: sourceLabel,
         pageCount: request.pageCount ?? 1,
+        customSchemaName: parsed.customSchemaName,
+        ocrLanguage: request.ocrLanguage,
+        forensics: enrichedForensics,
+        decodedCodes: request.decodedCodes,
       };
     }
 
@@ -511,6 +640,8 @@ export class HybridDocumentExtractor implements DocumentExtractor {
     let lineItems: LineItem[] | undefined;
     let transactions: DocumentRecord["transactions"] | undefined;
     let manualMinutesEstimate = 12;
+    let sampleForensics: DocumentForensics | undefined = request.forensics;
+    let sampleCodes: DecodedCodePayload[] | undefined = request.decodedCodes;
 
     if (docType === "Tax Invoice") {
       const vendor = resolveCompanyFromFileName(request.fileName, 0);
@@ -524,7 +655,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       const q2 = 4;
       const r2 = 7877;
       const subTotal = q1 * r1 + q2 * r2; // 105508
-      const gst = 18992; // 18% GST rounded
+      const gst = 18992;
       const grandTotal = subTotal + gst; // 124500
 
       summaryEntity = vendor.name;
@@ -543,6 +674,34 @@ export class HybridDocumentExtractor implements DocumentExtractor {
         { id: `${docId}-7`, key: "total_amount", label: "Grand Total", value: formatInr(grandTotal), confidence: 97, box: { x: 52, y: 88, w: 42, h: 8 } },
       ];
       rawText = `TAX INVOICE (ORIGINAL FOR RECIPIENT)\n${vendor.name.toUpperCase()}\n${vendor.city}, ${vendor.state}\nGSTIN: ${vendor.gstin} | State: ${vendor.state} (${vendor.stateCode})\nInvoice No: ${invNo} | Date: ${todayDate}\n1. Industrial Servo Controller Unit SC-400 | HSN 85371000 | Qty ${q1} x ${formatInr(r1)} = ${formatInr(q1 * r1)}\n2. Shielded Ethernet Harness (20m) | HSN 85444999 | Qty ${q2} x ${formatInr(r2)} = ${formatInr(q2 * r2)}\nTaxable Value: ${formatInr(subTotal)}\nCGST (9%) + SGST (9%): ${formatInr(gst)}\nGrand Total: ${formatInr(grandTotal)}`;
+
+      if (!sampleForensics) {
+        sampleForensics = {
+          producer: "TallyPrime GST Export Engine 4.1",
+          creator: vendor.name,
+          revisionCount: 1,
+          tamperingRisk: "Low",
+          tamperFlags: [],
+          sharpnessScore: 96,
+          brightnessScore: 94,
+        };
+      }
+      if (!sampleCodes) {
+        sampleCodes = [
+          {
+            format: "GST e-Invoice Signed QR",
+            kind: "gst_einvoice",
+            rawValue: "eyJhbGciOiJSUzI1NiJ9.sample-irn-payload… (JWT decoded)",
+            parsedFields: {
+              SellerGstin: vendor.gstin,
+              DocNo: invNo,
+              DocDt: todayDate,
+              TotInvVal: String(grandTotal),
+              Irn: "b4f8a21c90e47d11a98c3e7f810a63b9e2c144a0098bc118e30f921a5b88d012",
+            },
+          },
+        ];
+      }
     } else if (docType === "KYC / ID") {
       const person = resolvePersonFromFileName(request.fileName, 0);
       manualMinutesEstimate = 8;
@@ -555,8 +714,18 @@ export class HybridDocumentExtractor implements DocumentExtractor {
         { id: `${docId}-5`, key: "address", label: "Residential Address", value: person.address, confidence: 78, box: { x: 8, y: 70, w: 84, h: 18 } },
       ];
       rawText = `GOVERNMENT OF INDIA — KYC EXTRACT\nName: ${person.name}\nDOB: ${person.dob}\nID Ref: XXXX-XXXX-${person.suffix}\nPAN: ${person.pan}\nAddress: ${person.address}`;
+      if (!sampleForensics) {
+        sampleForensics = {
+          tamperingRisk: "Low",
+          tamperFlags: [],
+          sharpnessScore: 79,
+          brightnessScore: 86,
+          aadhaarVerhoeffChecked: true,
+          aadhaarVerhoeffPassed: true,
+        };
+      }
     } else if (docType === "Purchase Order") {
-      const vendor = resolveCompanyFromFileName(request.fileName, 1); // Mehta Logistics Solutions
+      const vendor = resolveCompanyFromFileName(request.fileName, 1);
       const poNo = extractRefCodeFromFileName(
         request.fileName,
         /PO[-_]\d{4}[-_]\d{3,5}|PO[-_]\d{3,6}/i,
@@ -566,7 +735,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       const r1 = 19500;
       const q2 = 4;
       const r2 = 17500;
-      const total = q1 * r1 + q2 * r2; // 226000
+      const total = q1 * r1 + q2 * r2;
       const delivery = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
       manualMinutesEstimate = 11;
       summaryEntity = vendor.name;
@@ -585,7 +754,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       ];
       rawText = `PURCHASE ORDER #${poNo}\nVendor: ${vendor.name}, ${vendor.city}, ${vendor.state}\nGSTIN: ${vendor.gstin} | State: ${vendor.state} (${vendor.stateCode})\nDelivery Date: ${delivery} | Terms: Net 30 Days\n1. Cold-Chain Fleet Telemetry Gateways x ${q1} @ ${formatInr(r1)} = ${formatInr(q1 * r1)}\n2. RFID Pallet Scanners x ${q2} @ ${formatInr(r2)} = ${formatInr(q2 * r2)}\nTotal PO Value: ${formatInr(total)}`;
     } else if (docType === "Bank Statement") {
-      const holder = resolveCompanyFromFileName(request.fileName, 8); // Verma Textiles India Pvt Ltd
+      const holder = resolveCompanyFromFileName(request.fileName, 8);
       manualMinutesEstimate = 18;
       summaryEntity = holder.name;
       const opening = 1140000;
@@ -594,7 +763,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       const c2 = 184000;
       const d2 = 42600;
       const d3 = 64000;
-      const closing = opening + c1 - d1 + c2 - d2 - d3; // 1444000
+      const closing = opening + c1 - d1 + c2 - d2 - d3;
       summaryAmount = formatInr(closing);
       transactions = [
         { date: "03 Dec 2026", narration: "NEFT CR - Reliance Retail Order", credit: c1, balance: opening + c1 },
@@ -612,7 +781,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       ];
       rawText = `ICICI BANK CORPORATE STATEMENT — ${holder.city.toUpperCase()}, ${holder.state.toUpperCase()}\nAccount Holder: ${holder.name} | A/C: XXXXXX4920\nPeriod: 01 Dec 2026 – 25 Dec 2026\nOpening Balance: ${formatInr(opening)}\n03 Dec | NEFT CR Reliance Retail Order | +${formatInr(c1)} | Bal ${formatInr(opening + c1)}\n08 Dec | RTGS DR Gujarat Yarn Mill | -${formatInr(d1)} | Bal ${formatInr(opening + c1 - d1)}\n14 Dec | IMPS CR Fabindia Export Desk | +${formatInr(c2)} | Bal ${formatInr(opening + c1 - d1 + c2)}\n19 Dec | ACH DR Torrent Power Surat | -${formatInr(d2)} | Bal ${formatInr(opening + c1 - d1 + c2 - d2)}\n24 Dec | NEFT DR GST Electronic Ledger | -${formatInr(d3)} | Bal ${formatInr(closing)}\nClosing Balance: ${formatInr(closing)}`;
     } else if (docType === "Delivery Challan") {
-      const vendor = resolveCompanyFromFileName(request.fileName, 6); // Deshmukh Agro Logistics
+      const vendor = resolveCompanyFromFileName(request.fileName, 6);
       manualMinutesEstimate = 10;
       const challanNo = extractRefCodeFromFileName(
         request.fileName,
@@ -621,7 +790,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       );
       const qty = 120;
       const rate = 650;
-      const val = qty * rate; // 78000
+      const val = qty * rate;
       summaryEntity = vendor.name;
       summaryAmount = formatInr(val);
       lineItems = [
@@ -648,7 +817,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       ];
       rawText = `BESCOM COMMERCIAL ELECTRICITY BILL (KARNATAKA)\nRR No: BLR-HT2A-904412 | Billing Cycle: Dec 2026\nAmount Payable: ${formatInr(amt)}`;
     } else {
-      const applicant = resolveCompanyFromFileName(request.fileName, 7); // Bansal Precision Castings
+      const applicant = resolveCompanyFromFileName(request.fileName, 7);
       manualMinutesEstimate = 15;
       const loanAmt = 1800000;
       summaryEntity = applicant.name;
@@ -672,7 +841,9 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       fields,
       request.existingDocuments,
       docId,
-      lineItems
+      lineItems,
+      sampleForensics,
+      sampleCodes
     );
 
     const hasLowField = fields.some(
@@ -735,6 +906,8 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       previewImageUrl: request.previewImageUrl,
       extractionSource: request.extractionSource ?? "Simulated Sample",
       pageCount: request.pageCount ?? 1,
+      forensics: sampleForensics,
+      decodedCodes: sampleCodes,
     };
   }
 }

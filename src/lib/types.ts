@@ -5,7 +5,11 @@ export type DocumentType =
   | "Bank Statement"
   | "Utility Bill"
   | "Delivery Challan"
-  | "Form / Application";
+  | "Form / Application"
+  | "Contract / Legal"
+  | "Resume / CV"
+  | "Medical Report"
+  | "Custom Schema";
 
 export type DocumentStatus =
   | "Processed"
@@ -65,7 +69,64 @@ export type ExtractionSource =
   | "Real PDF Scan"
   | "Real OCR Scan"
   | "Real Text Parse"
+  | "Real DOCX Parse"
+  | "Real XLSX Parse"
+  | "Real Email Parse"
   | "Simulated Sample";
+
+export type OcrLanguageCode =
+  | "eng"
+  | "eng+hin"
+  | "eng+mar"
+  | "eng+tam"
+  | "eng+guj"
+  | "eng+ben";
+
+export type CustomSchemaFieldType =
+  | "text"
+  | "currency"
+  | "date"
+  | "identifier"
+  | "contact";
+
+export interface CustomSchemaFieldDef {
+  id: string;
+  key: string;
+  label: string;
+  type: CustomSchemaFieldType;
+  hints: string;
+}
+
+export interface CustomSchemaDef {
+  id: string;
+  name: string;
+  description: string;
+  fields: CustomSchemaFieldDef[];
+  createdAt: string;
+}
+
+export interface DecodedCodePayload {
+  format: string; // e.g. "QR Code", "Code 128", "GST e-Invoice QR", "UPI QR"
+  rawValue: string; // Redacted if Aadhaar XML
+  kind: "gst_einvoice" | "upi" | "json" | "aadhaar_qr" | "url" | "text";
+  parsedFields?: Record<string, string>;
+}
+
+export interface DocumentForensics {
+  sha256?: string;
+  duplicateOfFileName?: string;
+  producer?: string;
+  creator?: string;
+  creationDate?: string;
+  modDate?: string;
+  revisionCount?: number;
+  tamperingRisk: "Low" | "Medium" | "High";
+  tamperFlags: string[];
+  sharpnessScore?: number; // 0 - 100
+  brightnessScore?: number; // 0 - 100
+  aadhaarVerhoeffChecked?: boolean;
+  aadhaarVerhoeffPassed?: boolean;
+}
 
 export interface DocumentRecord {
   id: string;
@@ -83,17 +144,21 @@ export interface DocumentRecord {
   auditTrail: AuditEntry[];
   lineItems?: LineItem[];
   transactions?: BankTransaction[];
-  summaryEntity: string; // vendor / holder / applicant name
-  summaryAmount?: string; // e.g. "₹1,24,500"
-  previewImageUrl?: string; // Compressed JPEG data URL rendered from real uploaded PDF/image
+  summaryEntity: string;
+  summaryAmount?: string;
+  previewImageUrl?: string;
   extractionSource?: ExtractionSource;
   pageCount?: number;
+  customSchemaName?: string;
+  ocrLanguage?: OcrLanguageCode;
+  forensics?: DocumentForensics;
+  decodedCodes?: DecodedCodePayload[];
 }
 
 export interface DemoSettings {
-  confidenceThreshold: number; // default 85
-  autoApproveAboveThreshold: boolean; // default false
-  companyName: string; // default "Sentient Digital"
+  confidenceThreshold: number;
+  autoApproveAboveThreshold: boolean;
+  companyName: string;
 }
 
 export interface ToastMessage {
