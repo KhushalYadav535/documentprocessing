@@ -121,7 +121,7 @@ function DocumentsContent() {
     }
     exportDocumentsToCsv(filtered);
     pushToast({
-      title: `Exported ${filtered.length} rows to CSV`,
+      title: `Exported ${filtered.length} row${filtered.length === 1 ? "" : "s"} to CSV`,
       description: "Downloaded structured document register snapshot.",
       variant: "success",
     });
@@ -216,7 +216,7 @@ function DocumentsContent() {
           const picked = documents.filter((d) => selectedIds.includes(d.id));
           exportDocumentsToCsv(picked);
           pushToast({
-            title: `Exported ${picked.length} selected rows`,
+            title: `Exported ${picked.length} selected row${picked.length === 1 ? "" : "s"}`,
             variant: "success",
           });
         }}

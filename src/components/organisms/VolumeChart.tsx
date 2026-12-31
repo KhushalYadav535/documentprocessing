@@ -24,8 +24,6 @@ export function VolumeChart({ documents }: VolumeChartProps) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Baseline realistic enterprise volume + actual live documents in store
-    const baselinePattern7 = [14, 19, 17, 24, 21, 28, 26];
     const result: DayBucket[] = [];
 
     for (let i = range - 1; i >= 0; i--) {
@@ -36,13 +34,9 @@ export function VolumeChart({ documents }: VolumeChartProps) {
       const liveDocs = documents.filter(
         (doc) => doc.uploadedAt.slice(0, 10) === dayIso
       );
-      const base =
-        range === 7
-          ? baselinePattern7[(range - 1 - i) % baselinePattern7.length]
-          : 12 + ((i * 7) % 19);
 
-      const count = base + liveDocs.length;
-      const approved = Math.round(count * 0.78) + liveDocs.filter((x) => x.status === "Approved").length;
+      const count = liveDocs.length;
+      const approved = liveDocs.filter((x) => x.status === "Approved").length;
 
       const label = d.toLocaleDateString("en-IN", {
         day: "numeric",
@@ -54,7 +48,8 @@ export function VolumeChart({ documents }: VolumeChartProps) {
     return result;
   }, [documents, range]);
 
-  const maxCount = Math.max(10, ...buckets.map((b) => b.count)) + 4;
+  const maxCount = Math.max(4, ...buckets.map((b) => b.count)) + 1;
+  const windowTotal = buckets.reduce((sum, b) => sum + b.count, 0);
   const width = 620;
   const height = 220;
   const padX = 28;
@@ -85,7 +80,7 @@ export function VolumeChart({ documents }: VolumeChartProps) {
   return (
     <ChartCard
       title="Processing Volume"
-      subtitle="Simulated daily throughput + live uploads"
+      subtitle={`Daily processed documents (${windowTotal} in ${range}d window)`}
       actionSlot={
         <div className="inline-flex rounded-[10px] border border-border bg-surface-subtle p-0.5">
           {([7, 30] as const).map((days) => (
@@ -121,7 +116,7 @@ export function VolumeChart({ documents }: VolumeChartProps) {
             <strong className="text-ink font-medium">{activePoint?.label}</strong>
           </span>
           <span className="font-mono tabular-nums text-ink font-semibold">
-            {activePoint?.count} docs · {activePoint?.approved} auto-validated
+            {activePoint?.count} {activePoint?.count === 1 ? "doc" : "docs"} · {activePoint?.approved} approved
           </span>
         </div>
 

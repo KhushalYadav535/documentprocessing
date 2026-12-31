@@ -26,6 +26,43 @@ function parsePdfDateString(raw?: string): string | undefined {
   return `${m[1]}-${m[2]}-${m[3]} ${hh}:${mm}`;
 }
 
+function extractPdfInfoString(raw: string, key: string): string | undefined {
+  const marker = new RegExp(`/${key}\\s*\\(`);
+  const match = marker.exec(raw);
+  if (!match) return undefined;
+
+  let i = match.index + match[0].length;
+  let depth = 1;
+  let out = "";
+  const maxLen = 240;
+
+  while (i < raw.length && depth > 0 && out.length < maxLen) {
+    const ch = raw[i];
+    if (ch === "\\" && i + 1 < raw.length) {
+      const next = raw[i + 1];
+      if (next === "(" || next === ")" || next === "\\") {
+        out += next;
+      } else if (next === "n" || next === "r" || next === "t") {
+        out += " ";
+      } else {
+        out += next;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === "(") depth++;
+    if (ch === ")") {
+      depth--;
+      if (depth === 0) break;
+    }
+    out += ch;
+    i++;
+  }
+
+  const cleaned = out.replace(/[^\x20-\x7E]/g, "").trim();
+  return cleaned || undefined;
+}
+
 /**
  * Inspects PDF binary dictionary for /Producer, /Creator, dates, and %%EOF incremental revisions.
  */
@@ -40,18 +77,10 @@ export function analyzePdfBytesForensics(buffer: ArrayBuffer): Omit<
     const eofMatches = raw.match(/%%EOF/g);
     const revisionCount = eofMatches ? eofMatches.length : 1;
 
-    const producerMatch = raw.match(/\/Producer\s*\(([^)]{1,120})\)/);
-    const creatorMatch = raw.match(/\/Creator\s*\(([^)]{1,120})\)/);
-    const creationMatch = raw.match(/\/CreationDate\s*\(([^)]{4,40})\)/);
-    const modMatch = raw.match(/\/ModDate\s*\(([^)]{4,40})\)/);
-
-    const cleanMeta = (s?: string) =>
-      s ? s.replace(/[^\x20-\x7E]/g, "").trim() : undefined;
-
-    const producer = cleanMeta(producerMatch?.[1]) || "Unspecified";
-    const creator = cleanMeta(creatorMatch?.[1]) || "Unspecified";
-    const creationDate = parsePdfDateString(cleanMeta(creationMatch?.[1]));
-    const modDate = parsePdfDateString(cleanMeta(modMatch?.[1]));
+    const producer = extractPdfInfoString(raw, "Producer") || "Unspecified";
+    const creator = extractPdfInfoString(raw, "Creator") || "Unspecified";
+    const creationDate = parsePdfDateString(extractPdfInfoString(raw, "CreationDate"));
+    const modDate = parsePdfDateString(extractPdfInfoString(raw, "ModDate"));
 
     const tamperFlags: string[] = [];
     let tamperingRisk: "Low" | "Medium" | "High" = "Low";

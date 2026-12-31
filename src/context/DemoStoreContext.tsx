@@ -139,7 +139,7 @@ interface DemoStoreContextValue {
   }) => DocumentRecord;
   updateField: (docId: string, fieldId: string, newValue: string) => void;
   updateStatus: (docId: string, status: DocumentStatus, note?: string) => void;
-  requestReupload: (docId: string) => void;
+  requestReupload: (docId: string, note?: string) => void;
   deleteDocument: (docId: string) => void;
   bulkApprove: (docIds: string[]) => void;
   updateSettings: (partial: Partial<DemoSettings>) => void;
@@ -150,6 +150,30 @@ interface DemoStoreContextValue {
 }
 
 const DemoStoreContext = React.createContext<DemoStoreContextValue | null>(null);
+
+function buildUploadToastDescription(doc: DocumentRecord, threshold: number): string {
+  if (doc.status !== "Needs Review") {
+    return `${doc.fileName} extracted ${doc.fields.length} fields (${doc.confidence}% confidence).`;
+  }
+
+  const failedChecks = doc.validations.filter((v) => !v.passed);
+  const lowFields = doc.fields.filter((f) => f.confidence < threshold);
+
+  if (failedChecks.length > 0 && lowFields.length === 0 && doc.confidence >= threshold) {
+    const extra = failedChecks.length > 1 ? ` (+${failedChecks.length - 1} more)` : "";
+    return `${doc.fileName} flagged for review (${doc.confidence}% conf): ${failedChecks[0].label}${extra}.`;
+  }
+
+  if (failedChecks.length > 0 && lowFields.length > 0) {
+    return `${doc.fileName} flagged for review: ${failedChecks[0].label} & ${lowFields[0].label} (${lowFields[0].confidence}%).`;
+  }
+
+  if (lowFields.length > 0) {
+    return `${doc.fileName} flagged for review: ${lowFields[0].label} scored ${lowFields[0].confidence}% (below ${threshold}% threshold).`;
+  }
+
+  return `${doc.fileName} flagged for review (${doc.confidence}% avg confidence below ${threshold}% threshold).`;
+}
 
 export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const isHydrated = useIsClient();
@@ -196,10 +220,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         const srcTag = doc.extractionSource ? ` (${doc.extractionSource})` : "";
         pushToast({
           title: `${doc.type} processed in ${doc.processingSeconds}s${srcTag}`,
-          description:
-            doc.status === "Needs Review"
-              ? `${doc.fileName} flagged for review below ${current.settings.confidenceThreshold}% threshold.`
-              : `${doc.fileName} extracted ${doc.fields.length} fields (${doc.confidence}% confidence).`,
+          description: buildUploadToastDescription(doc, current.settings.confidenceThreshold),
           variant: doc.status === "Needs Review" ? "warning" : "success",
         });
       }
@@ -320,7 +341,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const requestReupload = useCallback(
-    (docId: string) => {
+    (docId: string, note?: string) => {
+      const trimmedNote = note?.trim();
       writeClientState((prev) => ({
         ...prev,
         documents: prev.documents.map((doc) => {
@@ -335,7 +357,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
                 action: "Re-upload Requested",
                 timestamp: new Date().toISOString(),
                 actor: "Operations Reviewer",
-                detail: "Requested higher-resolution scan from submitter",
+                detail: trimmedNote || "Requested higher-resolution scan from submitter",
               },
             ],
           };
@@ -343,7 +365,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       }));
       pushToast({
         title: "Re-upload requested",
-        description: "Notification logged and document placed in Needs Review.",
+        description:
+          trimmedNote || "Notification logged and document placed in Needs Review.",
         variant: "info",
       });
     },

@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Check, RotateCw, X } from "lucide-react";
 import { DocumentRecord, DocumentStatus } from "@/lib/types";
 import { Button } from "@/components/atoms/Button";
+import { Input } from "@/components/atoms/Input";
 import { Badge, statusToBadgeTone } from "@/components/atoms/Badge";
 import { DocTypeBadge } from "@/components/molecules/DocTypeBadge";
 import { DocumentPreview } from "@/components/organisms/DocumentPreview";
@@ -21,8 +22,8 @@ export interface DetailLayoutProps {
   threshold: number;
   onSaveField: (fieldId: string, nextValue: string) => void;
   onApprove: () => void;
-  onReject: () => void;
-  onRequestReupload: () => void;
+  onReject: (reason?: string) => void;
+  onRequestReupload: (reason?: string) => void;
   onCopySuccess: () => void;
 }
 
@@ -39,6 +40,8 @@ export function DetailLayout({
 }: DetailLayoutProps) {
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>("fields");
+  const [pendingAction, setPendingAction] = useState<"reject" | "reupload" | null>(null);
+  const [actionNote, setActionNote] = useState("");
 
   const failedValidations = document.validations.filter((v) => !v.passed).length;
   const riskLabel =
@@ -98,7 +101,10 @@ export function DetailLayout({
           <Button
             variant="secondary"
             size="sm"
-            onClick={onRequestReupload}
+            onClick={() => {
+              setPendingAction("reupload");
+              setActionNote("");
+            }}
             leftIcon={<RotateCw className="h-3.5 w-3.5" />}
           >
             Request Re-upload
@@ -107,7 +113,10 @@ export function DetailLayout({
             variant="danger"
             size="sm"
             disabled={document.status === "Rejected"}
-            onClick={onReject}
+            onClick={() => {
+              setPendingAction("reject");
+              setActionNote("");
+            }}
             leftIcon={<X className="h-3.5 w-3.5" />}
           >
             Reject
@@ -116,13 +125,106 @@ export function DetailLayout({
             variant="primary"
             size="sm"
             disabled={document.status === "Approved"}
-            onClick={onApprove}
+            onClick={() => {
+              setPendingAction(null);
+              onApprove();
+            }}
             leftIcon={<Check className="h-3.5 w-3.5" />}
           >
             {document.status === "Approved" ? "Approved" : "Approve"}
           </Button>
         </div>
       </div>
+
+      {pendingAction && (
+        <div
+          role="region"
+          aria-label="Action confirmation"
+          className={cn(
+            "rounded-[var(--sd-radius-card)] border p-4 shadow-[var(--sd-shadow-card)] space-y-3",
+            pendingAction === "reject"
+              ? "border-danger-border bg-danger-tint/45"
+              : "border-warning-border bg-warning-tint/45"
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                {pendingAction === "reject"
+                  ? "Confirm Document Rejection"
+                  : "Confirm Submitter Re-upload Request"}
+              </p>
+              <p className="text-[11px] text-muted">
+                Optionally add a reason before logging this action to the audit trail.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(pendingAction === "reject"
+                ? [
+                    "GSTIN checksum failed",
+                    "Tampered PDF metadata",
+                    "Invoice total mismatch",
+                  ]
+                : [
+                    "Low scan resolution / blurry text",
+                    "Missing full page or cut-off QR",
+                    "Unreadable handwritten endorsement",
+                  ]
+              ).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setActionNote(preset)}
+                  className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-ink-secondary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <Input
+              value={actionNote}
+              onChange={(e) => setActionNote(e.target.value)}
+              placeholder={
+                pendingAction === "reject"
+                  ? "Reason for rejection (optional)…"
+                  : "Instructions for submitter re-upload (optional)…"
+              }
+              className="h-9 text-xs"
+            />
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setPendingAction(null);
+                  setActionNote("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant={pendingAction === "reject" ? "danger" : "primary"}
+                size="sm"
+                onClick={() => {
+                  const note = actionNote.trim() || undefined;
+                  if (pendingAction === "reject") {
+                    onReject(note);
+                  } else {
+                    onRequestReupload(note);
+                  }
+                  setPendingAction(null);
+                  setActionNote("");
+                }}
+              >
+                {pendingAction === "reject" ? "Confirm Reject" : "Send Re-upload Request"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 2-Column Split Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

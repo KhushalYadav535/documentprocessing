@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Badge, BadgeTone } from "@/components/atoms/Badge";
 import { cn } from "@/lib/utils";
@@ -30,13 +30,19 @@ export function StatCard({
   sublabel,
   index = 0,
 }: StatCardProps) {
-  const [displayValue, setDisplayValue] = useState(0);
+  const [displayValue, setDisplayValue] = useState(value);
+  const prevValueRef = useRef(value);
 
   useEffect(() => {
+    const startVal = prevValueRef.current;
+    prevValueRef.current = value;
+    if (startVal === value) {
+      return;
+    }
+
     let rafId = 0;
-    const duration = 680;
+    const duration = 420;
     const start = performance.now();
-    const startVal = 0;
 
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration);

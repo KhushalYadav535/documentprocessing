@@ -40,8 +40,8 @@ export default function DocumentDetailPage() {
             updateField(doc.id, fieldId, nextValue)
           }
           onApprove={() => updateStatus(doc.id, "Approved")}
-          onReject={() => updateStatus(doc.id, "Rejected")}
-          onRequestReupload={() => requestReupload(doc.id)}
+          onReject={(reason) => updateStatus(doc.id, "Rejected", reason)}
+          onRequestReupload={(reason) => requestReupload(doc.id, reason)}
           onCopySuccess={() =>
             pushToast({
               title: "Copied to clipboard",
