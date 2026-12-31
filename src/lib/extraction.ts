@@ -22,6 +22,14 @@ import {
   validateGstinFull,
 } from "./statutoryMath";
 import { formatInr, parseInrAmount } from "./utils";
+import { OCR_LANGUAGE_OPTIONS } from "./customSchemas";
+
+function formatOcrAuditTag(code?: OcrLanguageCode): string {
+  const effective = code ?? "eng";
+  const found = OCR_LANGUAGE_OPTIONS.find((opt) => opt.value === effective);
+  if (!found) return effective;
+  return `${found.label.replace(/\s*\([^)]*\)$/, "").trim()} (${effective})`;
+}
 
 /**
  * Isolated extraction & validation interface (PRD §7).
@@ -574,6 +582,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
           : 1.8;
 
       const sourceLabel = request.extractionSource ?? "Real PDF Scan";
+      const ocrTag = formatOcrAuditTag(request.ocrLanguage);
       const auditTrail: DocumentRecord["auditTrail"] = [
         {
           id: `a-${docId}-1`,
@@ -587,7 +596,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
           action: "Processed",
           timestamp: nowIso,
           actor: `Sentient ${sourceLabel}`,
-          detail: `Extracted ${parsed.sanitizedRawText.length} chars → ${parsed.fields.length} fields (${avgConfidence}% confidence) in ${processingSeconds}s`,
+          detail: `Processed with OCR: ${ocrTag} · Extracted ${parsed.sanitizedRawText.length} chars → ${parsed.fields.length} fields (${avgConfidence}% confidence) in ${processingSeconds}s`,
         },
       ];
 
@@ -858,6 +867,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       status = "Approved";
     }
 
+    const ocrTag = formatOcrAuditTag(request.ocrLanguage);
     const auditTrail: DocumentRecord["auditTrail"] = [
       {
         id: `a-${docId}-1`,
@@ -871,7 +881,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
         action: "Processed",
         timestamp: nowIso,
         actor: "Sentient OCR Engine v3.4",
-        detail: `Classified as ${docType} (${avgConfidence}% avg confidence) in ${processingSeconds}s`,
+        detail: `Processed with OCR: ${ocrTag} · Classified as ${docType} (${avgConfidence}% avg confidence) in ${processingSeconds}s`,
       },
     ];
 
@@ -906,6 +916,7 @@ export class HybridDocumentExtractor implements DocumentExtractor {
       previewImageUrl: request.previewImageUrl,
       extractionSource: request.extractionSource ?? "Simulated Sample",
       pageCount: request.pageCount ?? 1,
+      ocrLanguage: request.ocrLanguage,
       forensics: sampleForensics,
       decodedCodes: sampleCodes,
     };

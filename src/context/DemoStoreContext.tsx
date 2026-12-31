@@ -343,10 +343,16 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const requestReupload = useCallback(
     (docId: string, note?: string) => {
       const trimmedNote = note?.trim();
+      let previousStatus: DocumentStatus | undefined;
       writeClientState((prev) => ({
         ...prev,
         documents: prev.documents.map((doc) => {
           if (doc.id !== docId) return doc;
+          previousStatus = doc.status;
+          const transition =
+            doc.status !== "Needs Review"
+              ? `Status changed from ${doc.status} → Needs Review. `
+              : "";
           return {
             ...doc,
             status: "Needs Review",
@@ -357,7 +363,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
                 action: "Re-upload Requested",
                 timestamp: new Date().toISOString(),
                 actor: "Operations Reviewer",
-                detail: trimmedNote || "Requested higher-resolution scan from submitter",
+                detail: `${transition}${
+                  trimmedNote || "Requested higher-resolution scan from submitter"
+                }`,
               },
             ],
           };
@@ -366,7 +374,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       pushToast({
         title: "Re-upload requested",
         description:
-          trimmedNote || "Notification logged and document placed in Needs Review.",
+          previousStatus === "Rejected"
+            ? "Document moved from Rejected back to Needs Review and logged to Audit Trail."
+            : trimmedNote || "Notification logged and document placed in Needs Review.",
         variant: "info",
       });
     },

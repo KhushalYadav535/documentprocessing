@@ -16,9 +16,19 @@ interface DayBucket {
   approved: number;
 }
 
+function toLocalDateKey(input: Date | string): string {
+  const d = typeof input === "string" ? new Date(input) : input;
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export function VolumeChart({ documents }: VolumeChartProps) {
   const [range, setRange] = useState<7 | 30>(7);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const buckets = useMemo<DayBucket[]>(() => {
     const today = new Date();
@@ -29,10 +39,10 @@ export function VolumeChart({ documents }: VolumeChartProps) {
     for (let i = range - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const dayIso = d.toISOString().slice(0, 10);
+      const dayKey = toLocalDateKey(d);
 
       const liveDocs = documents.filter(
-        (doc) => doc.uploadedAt.slice(0, 10) === dayIso
+        (doc) => toLocalDateKey(doc.uploadedAt) === dayKey
       );
 
       const count = liveDocs.length;
@@ -75,7 +85,13 @@ export function VolumeChart({ documents }: VolumeChartProps) {
       ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padY + innerH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padY + innerH).toFixed(1)} Z`
       : "";
 
-  const activePoint = hoveredIdx !== null ? points[hoveredIdx] : points[points.length - 1];
+  const activeIdx =
+    hoveredIdx !== null
+      ? hoveredIdx
+      : selectedIdx !== null && selectedIdx < points.length
+      ? selectedIdx
+      : points.length - 1;
+  const activePoint = points[activeIdx];
 
   return (
     <ChartCard
@@ -90,6 +106,7 @@ export function VolumeChart({ documents }: VolumeChartProps) {
               onClick={() => {
                 setRange(days);
                 setHoveredIdx(null);
+                setSelectedIdx(null);
               }}
               className={cn(
                 "relative px-3 py-1 text-xs font-medium rounded-[8px] transition-colors cursor-pointer",
@@ -184,14 +201,15 @@ export function VolumeChart({ documents }: VolumeChartProps) {
 
           {/* Interactive Points & Columns */}
           {points.map((pt, idx) => {
-            const isActive =
-              hoveredIdx === idx || (hoveredIdx === null && idx === points.length - 1);
+            const isActive = idx === activeIdx;
             const showLabel =
               range === 7 || idx === 0 || idx === points.length - 1 || idx % 5 === 0;
             return (
               <g
                 key={pt.label}
                 onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                onClick={() => setSelectedIdx(idx)}
                 className="cursor-pointer"
               >
                 <rect

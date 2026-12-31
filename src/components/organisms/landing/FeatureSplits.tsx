@@ -65,7 +65,7 @@ export function FeatureSplits() {
               </div>
               {[
                 { label: "Supplier GSTIN", val: "23AAKCS4821F1ZJ", conf: 98 },
-                { label: "Invoice Number", val: "INV-2026-0418", conf: 97 },
+                { label: "Invoice Number", val: "INV-2026-0412", conf: 97 },
                 { label: "Grand Total (INR)", val: "₹1,24,500", conf: 99 },
                 { label: "Residential Address (KYC Sample)", val: "Kothrud, Pune 411038", conf: 78 },
               ].map((row) => (
@@ -111,7 +111,7 @@ export function FeatureSplits() {
                   id: "demo-v3",
                   label: "Duplicate invoice guard",
                   passed: true,
-                  note: "No prior entry found for INV-2026-0418 across active register.",
+                  note: "No prior entry found for INV-2026-0412 across active register.",
                 }}
               />
             </div>
@@ -195,7 +195,7 @@ export function FeatureSplits() {
               <div className="space-y-2.5">
                 {[
                   {
-                    file: "Sharma_Traders_INV-2026-0418.pdf",
+                    file: "Sharma_Traders_INV-2026-0412.pdf",
                     match: "Grand Total: ₹1,24,500 · GSTIN: 23AAKCS4821F1ZJ",
                     status: "Processed" as const,
                   },
@@ -235,7 +235,7 @@ export function FeatureSplits() {
                   action: "Uploaded",
                   timestamp: "2026-12-26T09:15:00.000Z",
                   actor: "Meera Joshi (AP Desk)",
-                  detail: "Ingested Sharma_Traders_INV-2026-0418.pdf (412 KB)",
+                  detail: "Ingested Sharma_Traders_INV-2026-0412.pdf (412 KB)",
                 }}
                 isLast={false}
               />

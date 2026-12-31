@@ -155,7 +155,9 @@ export function DetailLayout({
                   : "Confirm Submitter Re-upload Request"}
               </p>
               <p className="text-[11px] text-muted">
-                Optionally add a reason before logging this action to the audit trail.
+                {pendingAction === "reupload" && document.status === "Rejected"
+                  ? "Isse document wapas Needs Review me chala jayega aur status change audit trail me record hoga."
+                  : "Optionally add a reason before logging this action to the audit trail."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
